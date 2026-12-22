@@ -1,13 +1,11 @@
 Due Sunday 27 December 2026, 11:59 PM IST. The form takes links, not this zip.
 
-1. Upload the contents of repo/ to GitHub. Repo link: https://github.com/Kavin-JS/Zippto-Night-Owl
-   (use the new link if you start a fresh repo)
+1. Upload the contents of repo/ to GitHub (https://github.com/Kavin-JS/Zippto-Night-Owl).
 2. Deploy app.py on share.streamlit.io and copy the live link.
-3. Open Zippto_report.docx in Google Docs, fill the two [ ] placeholders,
-   check the memo still fits one page, set sharing to "Anyone with the link: Viewer".
+3. Open Zippto_report.docx in Google Docs, paste the dashboard link, fill the AI-judgment
+   placeholder, check the memo still fits one page, share as "Anyone with the link: Viewer".
 4. What you built (3 lines):
    Cleaned 340k raw orders and built night-vs-day unit economics in DuckDB SQL.
-   Read out the free-delivery experiment and built a Streamlit dashboard with filters.
-   Next: forecast night demand and test the effect of closing a night store.
-5. Before submitting: repo is public with no .commitrc or auto-commit workflows;
-   all links open in an incognito window.
+   Read out the free-delivery experiment, tested day-order cannibalisation, and forecast night demand.
+   Built a Streamlit dashboard with filters, store drill-down and a forecast tab.
+5. Before submitting: no .commitrc or auto-commit workflows in the repo; open all links in incognito.

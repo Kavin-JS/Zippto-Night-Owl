@@ -1,5 +1,8 @@
+import altair as alt
 import pandas as pd
 import streamlit as st
+
+from forecast import backtest, daily, fit_predict
 
 st.set_page_config(page_title="Zippto Night Owl", page_icon="🦉", layout="wide")
 NIGHT_STORE_COST = 2300
@@ -44,7 +47,7 @@ def summary(x, by):
         "margin_per_order": g.margin.mean(), "on_time_pct": 100 * g.on_time.mean(),
     }).round(2)
 
-overview, economics, experiment = st.tabs(["Overview", "Night economics", "Experiment"])
+overview, economics, experiment, forecast = st.tabs(["Overview", "Night economics", "Experiment", "Forecast"])
 
 with overview:
     per_customer = d.groupby("customer_id").size()
@@ -66,6 +69,12 @@ with economics:
     st.bar_chart(d.groupby("hour").unit_margin.mean())
     st.subheader("Margin per order by city and band (after store cost)")
     st.dataframe(summary(d, ["city", "band"]).margin_per_order.unstack())
+    st.subheader("Margin per order by city and hour (after store cost)")
+    heat = d.groupby(["city", "hour"]).margin.mean().round(2).reset_index()
+    st.altair_chart(alt.Chart(heat).mark_rect().encode(
+        x="hour:O", y="city:N",
+        color=alt.Color("margin:Q", scale=alt.Scale(scheme="redyellowgreen", domainMid=0)),
+        tooltip=["city", "hour", "margin"]), width="stretch")
     st.subheader("Drill down: night stores in one city")
     city = st.selectbox("City to drill into", cities)
     x = d[(d.city == city) & (d.band == "night") & (d.week >= 9)]
@@ -76,6 +85,8 @@ with economics:
         nights = 7 * (w2 - max(w1, 9) + 1)
         t["orders_per_night"] = t.orders / nights
         t["margin_per_order"] = (t.before_store - NIGHT_STORE_COST * nights) / t.orders
+        t["breakeven_orders_per_night"] = NIGHT_STORE_COST / (t.before_store / t.orders)
+        t["gap_to_breakeven"] = t.orders_per_night - t.breakeven_orders_per_night
         st.dataframe(t.drop(columns="before_store").round(2))
         st.caption("Store drill-down charges each store its own cost. With one experiment group selected, "
                    "it charges the full store cost to that group only.")
@@ -102,3 +113,22 @@ with experiment:
         w = x.groupby(["week", "grp"]).size().unstack(fill_value=0) / size
         st.subheader("Night orders per user by week: does the lift fade?")
         st.line_chart(w)
+
+    day_orders = o[(o.band == "day") & o.week.between(1, 16) & o.customer_id.isin(u.customer_id)]
+    dw = day_orders.groupby(["week", "grp"]).size().unstack(fill_value=0) / size
+    st.subheader("Day orders per user by week: does free night delivery cannibalise day orders?")
+    st.line_chart(dw)
+    st.caption("Day orders look the same in both groups before and after launch (week 9): no sign of cannibalisation.")
+
+with forecast:
+    st.caption("Night orders, all cities. Level of the last 28 days times a day-of-week pattern. "
+               "Assumes today's policy, including the waiver for half the users, continues.")
+    series = daily(o)
+    model_mape, naive_mape, test, pred = backtest(series)
+    fc = fit_predict(series, 28)
+    k = st.columns(3)
+    k[0].metric("Next 28 days", f"{fc.sum():,.0f} orders")
+    k[1].metric("Backtest error, model", f"{model_mape:.1f}%")
+    k[2].metric("Backtest error, same day last week", f"{naive_mape:.1f}%")
+    chart = pd.concat([series.rename("actual"), fc.rename("forecast")], axis=1)
+    st.line_chart(chart)
