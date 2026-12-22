@@ -6,7 +6,7 @@ os.chdir(sys.argv[1])
 c = duckdb.connect()
 for s in c.extract_statements(re.sub(r'(?m)^\.print.*$', '', sql)):
     c.execute(s)
-c.execute(f"""COPY (SELECT order_id, customer_id, store_id, city, band, hour(ts)::TINYINT AS hour,
+c.execute(f"""COPY (SELECT order_id, customer_id, store_id, city, band, hour(ts)::TINYINT AS hour, ts::DATE AS date,
   (datediff('day', DATE '2026-08-03', ts::DATE)//7+1)::TINYINT AS week,
   experiment_group AS grp, gmv, refund, net_rev-rider-pack AS unit_margin,
   delivered_minutes<=promised_minutes AS on_time
