@@ -7,9 +7,9 @@ o['ts'] = t + pd.to_timedelta(np.where(o.utc, 330, 0), unit='m')
 cm = {'bombay':'Mumbai','mumbai':'Mumbai','bangalore':'Bengaluru','blr':'Bengaluru','bengaluru':'Bengaluru',
       'gurgaon':'Gurugram','gurugram':'Gurugram','hyd':'Hyderabad','hyderabad':'Hyderabad'}
 o['city'] = o.city.str.strip().str.lower().map(cm)
-n0 = len(o)
+n0, n_utc = len(o), int(o.utc.sum())
 o = o.drop_duplicates(['order_id','status'])
-print('Q10 dups removed', n0-len(o), '| Q11 UTC rows', int(o.utc.sum()+ (n0-len(o)) - 0) if False else int(pd.read_csv('orders.csv').created_at.str.endswith('Z').sum()))
+print('Q10 dups removed', n0-len(o), '| Q11 UTC rows', n_utc)
 o = o[~o.is_test]
 o['parent'] = o.order_id.str.replace(r'-R$', '', regex=True)
 ref = o[o.status=='REFUNDED'].groupby('parent').gmv.sum().abs()

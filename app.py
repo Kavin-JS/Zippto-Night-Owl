@@ -94,12 +94,12 @@ with economics:
 with experiment:
     st.caption("All assigned users, including those with no orders. Uses the city and week filters.")
     u = users[users.city.isin(cities)]
+    size = u.grp.value_counts()
     weeks = range(max(w1, 9), w2 + 1)
     x = o[(o.band == "night") & o.week.isin(weeks) & o.customer_id.isin(u.customer_id)]
     if len(weeks) == 0 or u.empty:
         st.info("Select weeks from 9 onwards.")
     else:
-        size = u.grp.value_counts()
         per_user = x.groupby("customer_id").size().reindex(u.customer_id, fill_value=0)
         stats = per_user.groupby(u.grp.values).agg(["mean", "var", "size"])
         t, c = stats.loc["free_delivery"], stats.loc["control"]
