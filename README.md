@@ -5,7 +5,7 @@
   </picture>
 </p>
 
-Are late-night orders making or losing money? An analysis of the Zippto Night Owl dataset (India AI Open, Round 2).
+Are late-night orders making or losing money? This is my analysis of the Zippto Night Owl dataset (India AI Open, Round 2).
 
 <p align="center">
   <picture>
@@ -73,3 +73,10 @@ The dataset, its definitions and the 12 questions are in [`zippto_night_owl_v1.1
 pip install -r requirements.txt
 streamlit run app.py
 ```
+
+---
+
+<p align="center">
+  Built by me, <a href="https://github.com/Kavin-JS">Kavin J S</a>.<br>
+  <a href="https://kavinjs.me">Portfolio</a> · <a href="https://www.linkedin.com/in/kavinjs/">LinkedIn</a> · <a href="https://leetcode.com/u/kavinjs/">LeetCode</a> · <a href="mailto:kavinjs.dev@gmail.com">Email</a>
+</p>
