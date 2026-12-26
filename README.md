@@ -7,6 +7,8 @@
 
 Are late-night orders making or losing money? This is my analysis of the Zippto Night Owl dataset (India AI Open, Round 2).
 
+**[Live dashboard](https://zippto-night-owl-kavinjs.streamlit.app)** · **[Report and CFO memo (PDF)](Zippto_report.pdf)**
+
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset=".github/readme/dark/stats.svg">
@@ -52,7 +54,7 @@ Are late-night orders making or losing money? This is my analysis of the Zippto 
 | File | What it does |
 |---|---|
 | [`analysis.sql`](analysis.sql) | Cleaning and the 12 business questions (DuckDB; run from the dataset folder) |
-| [`crosscheck.py`](crosscheck.py) | Independent pandas recomputation of the key answers |
+| [`crosscheck.py`](crosscheck.py) | Independent pandas recomputation of all 12 answers |
 | [`experiment.py`](experiment.py) | Free-delivery experiment readout |
 | [`forecast.py`](forecast.py) | 4-week night demand forecast with backtest |
 | [`prepare_data.py`](prepare_data.py) | Rebuilds the dashboard data files: `python prepare_data.py <dataset folder>` |
