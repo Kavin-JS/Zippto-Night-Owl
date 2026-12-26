@@ -1,4 +1,4 @@
-"""Independent pandas recomputation of the key answers (does not reuse analysis.sql)."""
+"""Independent pandas recomputation of all 12 answers (does not reuse analysis.sql)."""
 import json, pandas as pd, numpy as np
 o = pd.read_csv('orders.csv')
 o['utc'] = o.created_at.str.endswith('Z')
@@ -27,3 +27,18 @@ nc = d[d.night].groupby('customer_id').size()
 print('Q8 repeat %', round(100*(nc>=2).mean(), 2))
 k = json.load(open('cost_sheet.json'))
 print('cost keys:', k)
+
+rider = pd.read_csv('cost_rider_by_hour.csv').set_index('hour').rider_cost_per_order
+d['cm'] = (k['gross_margin_on_goods']*(d.gmv-d.discount) + d.delivery_fee
+           - d.ts.dt.hour.map(rider) - k['packaging_cost_per_order'])
+st = pd.read_csv('stores.csv')
+nights = (d.ts.max().normalize() - pd.Timestamp('2026-09-28')).days + 1
+store_cost = st[st.night_enabled].groupby('city').size() * nights * k['night_store_cost_per_store_per_night_inr']
+n, day = d[d.night], d[~d.night]
+print('Q6 margin/order night', round((n.cm.sum()-store_cost.sum())/len(n), 2), 'day', round(day.cm.mean(), 2))
+g = n.groupby('city')
+print('Q7 night margin/order by city', ((g.cm.sum()-store_cost)/g.size()).round(2).sort_values().to_dict())
+a = pd.read_csv('experiment_assignment.csv').set_index('customer_id').experiment_group
+per_user = nc.reindex(a.index, fill_value=0).groupby(a).mean()
+print('Q12 night orders/user', per_user.round(3).to_dict(),
+      'lift %', round(100*(per_user.free_delivery/per_user.control-1), 2))
