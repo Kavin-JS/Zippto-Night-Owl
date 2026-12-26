@@ -10,9 +10,9 @@ def fit_predict(train, horizon, window=28):
     """Level = mean of last `window` days; weekday factor = weekday mean / overall mean, from the same window."""
     recent = train.iloc[-window:]
     level = recent.mean()
-    factor = recent.groupby(recent.index.dayofweek).mean() / level
+    factor = recent.groupby(recent.index.day_of_week).mean() / level
     idx = pd.date_range(train.index[-1] + pd.Timedelta(days=1), periods=horizon)
-    return pd.Series([level * factor[d.dayofweek] for d in idx], index=idx)
+    return pd.Series([level * factor[d.day_of_week] for d in idx], index=idx)
 
 def backtest(s, holdout=14):
     train, test = s.iloc[:-holdout], s.iloc[-holdout:]

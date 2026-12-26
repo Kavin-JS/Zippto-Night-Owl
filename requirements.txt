@@ -3,3 +3,4 @@ pandas
 pyarrow
 altair
 numpy
+duckdb
