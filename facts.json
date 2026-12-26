@@ -1,0 +1,76 @@
+{
+ "answers": [
+  {
+   "question": "Delivered orders after cleaning, all 16 weeks",
+   "sql": "SELECT count(*) FROM orders",
+   "answer": "316,981"
+  },
+  {
+   "question": "Net GMV by city since launch, ranked",
+   "sql": "SELECT city, sum(gmv - refund) AS net_gmv\nFROM econ GROUP BY city ORDER BY net_gmv DESC",
+   "answer": "Bengaluru ₹3,21,23,772 · Mumbai ₹2,91,64,027 · Gurugram ₹1,70,17,373 · Hyderabad ₹1,68,15,853"
+  },
+  {
+   "question": "Night share of orders since launch",
+   "sql": "SELECT 100 * avg((band = 'night')::INT) FROM econ",
+   "answer": "16.89%"
+  },
+  {
+   "question": "Average order value, night and day",
+   "sql": "SELECT band, avg(gmv) FROM econ GROUP BY band",
+   "answer": "Night ₹475.08 · Day ₹575.30"
+  },
+  {
+   "question": "On-time %, night and day",
+   "sql": "SELECT band, 100 * avg((delivered_minutes <= promised_minutes)::INT)\nFROM econ GROUP BY band",
+   "answer": "Night 80.31% · Day 66.58%"
+  },
+  {
+   "question": "Contribution margin per order, night and day",
+   "sql": "SELECT band, sum(before_store - store_cost) / sum(orders)\nFROM margin_city GROUP BY band",
+   "answer": "Night −₹21.52 · Day ₹97.17"
+  },
+  {
+   "question": "City with the most negative margin per night order",
+   "sql": "SELECT city, (before_store - store_cost) / orders AS cm\nFROM margin_city WHERE band = 'night' ORDER BY cm LIMIT 1",
+   "answer": "Hyderabad −₹52.14"
+  },
+  {
+   "question": "Night repeat rate (2 or more night orders)",
+   "sql": "SELECT 100 * avg((n >= 2)::INT)\nFROM (SELECT count(*) AS n FROM econ WHERE band = 'night' GROUP BY customer_id)",
+   "answer": "85.72%"
+  },
+  {
+   "question": "Refund rate, % of GMV, night and day",
+   "sql": "SELECT band, 100 * sum(refund) / sum(gmv) FROM econ GROUP BY band",
+   "answer": "Night 2.72% · Day 1.81%"
+  },
+  {
+   "question": "Duplicate order rows removed",
+   "sql": "SELECT (SELECT count(*) FROM norm) - (SELECT count(*) FROM dedup)",
+   "answer": "3,702"
+  },
+  {
+   "question": "Raw rows with timestamps in UTC",
+   "sql": "SELECT count(*) FROM raw WHERE created_at LIKE '%Z'",
+   "answer": "102,224"
+  },
+  {
+   "question": "Night orders per assigned user, free delivery and control",
+   "sql": "SELECT experiment_group, count(e.order_id) / count(DISTINCT a.customer_id) AS per_user\nFROM read_csv('experiment_assignment.csv') a\nLEFT JOIN econ e ON e.customer_id = a.customer_id AND e.band = 'night'\nGROUP BY experiment_group ORDER BY experiment_group",
+   "answer": "Free 0.747 · Control 0.650 · Lift +14.85%"
+  }
+ ],
+ "quality": {
+  "raw": 340249,
+  "utc": 102224,
+  "city": 102359,
+  "duplicates": 3702,
+  "tests": 917,
+  "cancelled": 8793,
+  "refunds": 10128,
+  "clean": 316981,
+  "night_share": 16.890390615106547,
+  "night_share_without_utc_fix": 13.757022269597535
+ }
+}

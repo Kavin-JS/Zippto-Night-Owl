@@ -1,11 +1,17 @@
 """Build the small files the dashboard reads. Run: python prepare_data.py <dataset folder>"""
-import os, re, sys, pathlib, duckdb
+import json, os, re, sys, pathlib, duckdb
+from questions import QUALITY, QUESTIONS
 here = pathlib.Path(__file__).resolve().parent
 sql = (here/'analysis.sql').read_text()
 os.chdir(sys.argv[1])
-c = duckdb.connect()
-for s in c.extract_statements(re.sub(r'(?m)^\.print.*$', '', sql)):
-    c.execute(s)
+
+def build(sql):
+    c = duckdb.connect()
+    for s in c.extract_statements(re.sub(r'(?m)^\.print.*$', '', sql)):
+        c.execute(s)
+    return c
+
+c = build(sql)
 c.execute(f"""COPY (SELECT order_id, customer_id, store_id, city, band, hour(ts)::TINYINT AS hour, ts::DATE AS date,
   (datediff('day', DATE '2026-08-03', ts::DATE)//7+1)::TINYINT AS week,
   experiment_group AS grp, gmv, refund, net_rev-rider-pack AS unit_margin,
@@ -18,3 +24,11 @@ c.execute(f"""COPY (SELECT order_id, customer_id, store_id, city, band, hour(ts)
 c.execute(f"""COPY (SELECT customer_id, city, experiment_group AS grp FROM read_csv('experiment_assignment.csv') a
  JOIN read_csv('customers.csv') b USING (customer_id)) TO '{here}/users.parquet'""")
 c.execute(f"COPY (SELECT * FROM read_csv('stores.csv')) TO '{here}/stores.parquet'")
+
+# Answers and data-quality counts shown on the dashboard, plus the night share if UTC stamps were left alone
+facts = {"answers": [{"question": q, "sql": s, "answer": show(c.execute(s).fetchall())} for q, s, show in QUESTIONS],
+         "quality": {k: c.execute(s).fetchone()[0] for k, s in QUALITY.items()}}
+assert "INTERVAL '330 minutes'" in sql
+no_utc_fix = build(sql.replace("INTERVAL '330 minutes'", "INTERVAL '0 minutes'"))
+facts["quality"]["night_share_without_utc_fix"] = no_utc_fix.execute(QUALITY["night_share"]).fetchone()[0]
+(here/'facts.json').write_text(json.dumps(facts, ensure_ascii=False, indent=1))

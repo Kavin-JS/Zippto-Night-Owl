@@ -7,6 +7,8 @@
 
 Are late-night orders making or losing money? This is my analysis of the Zippto Night Owl dataset (India AI Open, Round 2).
 
+**The answer:** losing. Nights lost ₹6.32 lakh in 8 weeks, ₹21.52 per order. Ending the free-delivery waiver and stopping nights in Hyderabad and Gurugram brings them close to break-even.
+
 **[Live dashboard](https://zippto-night-owl-kavinjs.streamlit.app)** · **[Report and CFO memo (PDF)](Zippto_report.pdf)**
 
 <p align="center">
@@ -57,7 +59,10 @@ Are late-night orders making or losing money? This is my analysis of the Zippto 
 | [`crosscheck.py`](crosscheck.py) | Independent pandas recomputation of all 12 answers |
 | [`experiment.py`](experiment.py) | Free-delivery experiment readout |
 | [`forecast.py`](forecast.py) | 4-week night demand forecast with backtest |
-| [`prepare_data.py`](prepare_data.py) | Rebuilds the dashboard data files: `python prepare_data.py <dataset folder>` |
+| [`questions.py`](questions.py) | The query behind each of the 12 answers |
+| [`prepare_data.py`](prepare_data.py) | Rebuilds the dashboard data files: `python prepare_data.py zippto_night_owl_v1.1` |
+| [`night.py`](night.py) | Experiment readout and the policy simulator, with a self-check: `python night.py` |
+| [`ask.py`](ask.py) | "Ask the data": turns a question into SQL by keyword, no LLM. Self-check: `python ask.py` |
 | [`app.py`](app.py) | Streamlit dashboard |
 
 The dataset, its definitions and the 12 questions are in [`zippto_night_owl_v1.1/`](zippto_night_owl_v1.1).

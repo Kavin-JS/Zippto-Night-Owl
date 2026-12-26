@@ -1,0 +1,8 @@
+[theme]
+base = "dark"
+primaryColor = "#b27300"
+backgroundColor = "#0e1430"
+secondaryBackgroundColor = "#182044"
+textColor = "#f5efdc"
+borderColor = "#313c70"
+font = "'Space Grotesk':https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&display=swap, sans-serif"
