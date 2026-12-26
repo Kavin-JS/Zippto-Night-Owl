@@ -1,4 +1,7 @@
+import base64
 import json
+import math
+from pathlib import Path
 
 import altair as alt
 import pandas as pd
@@ -9,28 +12,12 @@ from forecast import backtest, daily, fit_predict
 from night import NIGHTS, STORE_COST, breakeven_kept, load, readout, simulate, weekly_lift
 
 st.set_page_config(page_title="Zippto Night Owl", page_icon="🦉", layout="wide")
-NIGHT, DAY, FREE, CONTROL, LOSS, MUTED = "#c98500", "#3987e5", "#00a888", "#9887ef", "#dc3c3d", "#a5add0"
+INK, MUTED = "#f2f2ee", "#989ca6"
+NIGHT, DAY, FREE, CONTROL = "#4d7dff", "#c4cbd6", "#4d7dff", "#c4cbd6"   # blue is what is being studied, titanium what it is compared with
+LOSS, GAIN = "#ff6b4f", "#c4cbd6"
 BAND = alt.Scale(domain=["night", "day"], range=[NIGHT, DAY])
 GROUP = alt.Scale(domain=["free_delivery", "control"], range=[FREE, CONTROL])
-st.html(f"""<style>
-[data-testid="stMainBlockContainer"] {{ padding-top: 3.5rem; max-width: 1180px; }}
-h1 {{ font-size: clamp(1.8rem, 4.2vw, 2.9rem) !important; line-height: 1.12 !important; text-wrap: balance; }}
-/* columns wrap to a new line instead of squeezing their content */
-[data-testid="stHorizontalBlock"] {{ flex-wrap: wrap; }}
-[data-testid="stColumn"] {{ min-width: min(100%, 320px); }}
-[data-testid="stColumn"] [data-testid="stColumn"] {{ min-width: min(100%, 150px); }}
-[data-testid="stButtonGroup"] * {{ flex-wrap: wrap; max-width: 100%; mask-image: none !important; }}
-.tiles {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }}
-.tile {{ background: #182044; border-radius: 10px; padding: 14px 16px; }}
-.tile .label, .tile .note {{ color: {MUTED}; font-size: .86rem; line-height: 1.35; }}
-.tile .value {{ font-size: 1.65rem; font-weight: 700; margin: 2px 0; font-variant-numeric: tabular-nums; }}
-.bars {{ display: grid; gap: 16px; }}
-.bars .head {{ display: flex; justify-content: space-between; gap: 16px; margin-bottom: 6px; }}
-.bars .head b {{ white-space: nowrap; font-variant-numeric: tabular-nums; }}
-.bars .track {{ position: relative; height: 20px; background: #182044; border-radius: 4px; }}
-.bars .bar {{ position: absolute; top: 0; bottom: 0; border-radius: 4px; }}
-.bars .tick {{ position: absolute; top: -4px; bottom: -4px; width: 2px; background: #f5efdc; }}
-</style>""")
+st.html(Path(__file__).with_name("style.css"))
 NAMES = {"city": "City", "band": "Band", "week": "Week", "hour": "Hour", "grp": "Group", "store_id": "Store", "orders": "Orders", "customers": "Customers",
          "GMV": "GMV (₹)", "gmv": "GMV (₹)", "net_gmv": "Net GMV (₹)", "AOV": "AOV (₹)", "aov": "AOV (₹)", "margin_per_order": "Margin per order (₹)",
          "on_time_pct": "On time (%)", "refund_pct": "Refund rate (%)", "repeat_pct": "Repeat rate (%)", "orders_per_night": "Orders per night",
@@ -53,9 +40,32 @@ def zero_line():
     return alt.Chart(pd.DataFrame({"y": [0]})).mark_rule(color=MUTED).encode(y="y:Q")
 
 def tiles(items):
-    """Number tiles that wrap instead of shrinking. items: (label, value, note)."""
-    st.html('<div class="tiles">' + "".join(
-        f'<div class="tile"><div class="label">{a}</div><div class="value">{b}</div><div class="note">{c}</div></div>' for a, b, c in items) + "</div>")
+    """A strip of numbers that wraps instead of shrinking. items: (label, value, note)."""
+    st.html('<div class="strip">' + "".join(
+        f'<div><div class="k">{a}</div><div class="v">{b}</div><div class="n">{c}</div></div>' for a, b, c in items) + "</div>")
+
+def section(number, label, title):
+    st.html(f'<div class="sec"><i>{number}</i>{label}</div><h2 class="h2">{title}</h2>')
+
+def cards(items):
+    st.html('<div class="cards">' + "".join(f'<div><div class="t">{a}</div><p>{b}</p></div>' for a, b in items) + "</div>")
+
+def hour_ring(by_hour, center):
+    """24-hour clock of margin per order: spokes point out for profit and in for loss."""
+    point = lambda r, h: (220 + r * math.sin(math.radians(h * 15 + 7.5)), 220 - r * math.cos(math.radians(h * 15 + 7.5)))
+    spokes = ""
+    for h, v in by_hour.items():
+        (x1, y1), (x2, y2) = point(132, h), point(132 + 0.6 * v, h)
+        spokes += (f'<line x1="{x1:.1f}" y1="{y1:.1f}" x2="{x2:.1f}" y2="{y2:.1f}" stroke="{LOSS if v < 0 else GAIN}" stroke-width="13" stroke-linecap="round"/>')
+    marks = "".join(f'<text x="{220 + 210*math.sin(math.radians(h*15)):.0f}" y="{224 - 210*math.cos(math.radians(h*15)):.0f}" text-anchor="middle" font-size="12">{h:02d}</text>'
+                    for h in (0, 6, 12, 18))
+    svg = (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 440" fill="{MUTED}" font-family="JetBrains Mono, monospace">'
+           f'<circle cx="220" cy="220" r="132" fill="none" stroke="#4a4c52"/>{spokes}{marks}'
+           f'<text x="220" y="224" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-weight="800" font-size="36" letter-spacing="-1.5" fill="{INK}">{center}</text>'
+           f'<text x="220" y="248" text-anchor="middle" font-size="12">PER NIGHT ORDER</text></svg>')
+    # st.html strips inline SVG, so it goes in as an image
+    return (f'<img class="ring" src="data:image/svg+xml;base64,{base64.b64encode(svg.encode()).decode()}" '
+            'alt="24-hour clock of margin per order. The hours from midnight to 4 AM lose money; every other hour with orders earns about 90 to 100 rupees.">')
 
 def money_bars(rows):
     """Profit bars around a zero line, with each name and value on its own line so they can't collide. rows: (name, rupees)."""
@@ -65,7 +75,7 @@ def money_bars(rows):
     html = ""
     for name, v in rows:
         width = abs(v) * span
-        start, color = (left - width, LOSS) if v < 0 else (left, FREE)
+        start, color = (left - width, LOSS) if v < 0 else (left, GAIN)
         html += (f'<div class="row"><div class="head"><span>{name}</span><b>{lakh(v)}</b></div><div class="track">'
                  f'<div class="bar" style="left:{start:.2f}%;width:{width:.2f}%;background:{color}"></div><div class="tick" style="left:{left:.2f}%"></div></div></div>')
     st.html(f'<div class="bars">{html}</div>')
@@ -150,16 +160,27 @@ def ask_box():
             st.caption("Weeks 9–16 (since launch) unless you name weeks or say “overall”. Margin is after store cost and before refunds.")
 
 per_order = today.profit.sum() / today.orders.sum()
-st.title("Night delivery is losing money. Two moves bring it close to break-even.")
-tiles([("Lost on nights in 8 weeks", lakh(today.profit.sum())[1:], "midnight to 4 AM, 4 cities"),
+launched = o[o.week >= 9]
+REPO = "https://github.com/Kavin-JS/Zippto-Night-Owl"
+st.html(f"""
+<div class="top"><span class="brand"><i>K</i>Kavin JS</span><span class="chip">India AI Open · Data Analyst</span></div>
+<div class="hero"><div>
+  <h1 class="name">Night <b>Owl</b></h1>
+  <p class="verdict">Zippto's night delivery is losing money. Two moves bring it close to break-even.
+    <span>End free night delivery, and stop running night stores that Hyderabad and Gurugram can't fill.</span></p>
+  <div class="acts"><a href="{REPO}/blob/main/Zippto_report.pdf" target="_blank">Read the report ↗</a><a href="{REPO}" target="_blank">Code and SQL ↗</a></div>
+</div>{hour_ring(launched.groupby("hour").margin.mean(), rs(per_order))}</div>""")
+tiles([("Lost on nights", lakh(today.profit.sum())[1:], "8 weeks, 4 cities"),
        ("Each night order", rs(per_order), "after store cost"),
-       ("Each day order", "₹97.17", "for comparison"),
-       ("If both moves are made", lakh(target.profit.sum()), f"{lakh(target_refunds.profit.sum())} after refunds")])
+       ("Each day order", rs(launched[launched.band == "day"].margin.mean()), "for comparison"),
+       ("With both moves", lakh(target.profit.sum()), f"{lakh(target_refunds.profit.sum())} after refunds")])
+st.write("")
 
 tabs = st.tabs(["Decision", "Dashboard", "Experiment", "12 answers", "Data quality", "Forecast", "Ask", "AI use"])
 decision, dashboard, experiment, answers, quality, forecast, chat, ai = tabs
 
 with decision:
+    section("01", "The decision", "Two moves, and why they work")
     a, b = st.columns(2, gap="large")
     with a:
         st.subheader("What each move is worth")
@@ -171,8 +192,7 @@ with decision:
         fill_bars(no_waiver)
         st.caption("Orders per store per night if everyone pays the fee. The white line is what a store needs to cover its ₹2,300 nightly cost.")
 
-    st.divider()
-    st.subheader("Test your own plan")
+    section("02", "Policy simulator", "Test your own plan")
     policy_simulator()
 
     need = {c: (breakeven_kept(no_waiver.loc[c], 2), breakeven_kept(no_waiver.loc[c], 1)) for c in ("Hyderabad", "Gurugram")}
@@ -180,26 +200,23 @@ with decision:
             f"{100*need['Hyderabad'][0]:.0f}% of the closed stores' orders. Gurugram needs {100*need['Gurugram'][0]:.0f}%. "
             "How many orders really move is an assumption: no store closed during the data, which is why this needs a pilot.")
 
-    st.divider()
-    st.subheader("Memo to the CFO")
+    section("03", "CFO memo", "What I would do")
     r = experiment_tables(sorted(o.city.unique()), 9, 16)[0]
     m = r.loc["Margin per user, all orders (₹)"]
-    st.markdown(f"""
-**Decision.** End the free-delivery waiver now. Keep night delivery in Bengaluru and Mumbai. In Hyderabad and Gurugram, pilot 2 night stores
-instead of 4 for four weeks, and close the city's nights if it misses the pass mark above.
-
-**Evidence**
-1. **Nights lose money because stores sit empty.** A night order earns about ₹49 before store cost and carries ₹70 of it.
-   Hyderabad and Gurugram get about 23 orders per store-night today and need about 37 at the full fee. They lose {lakh(today.profit[["Hyderabad", "Gurugram"]].sum())[1:]} of the {lakh(today.profit.sum())[1:]}.
-2. **The waiver costs more than it brings in.** It lifted night orders per user by 14.9%, but cut margin by {rs(-m.Difference)} per user
-   (95% interval {rs(-m.high)} to {rs(-m.low)}). Ending it is worth {lakh(no_waiver.profit.sum() - today.profit.sum())} over 8 weeks.
-3. **It did not build a habit.** The lift fell from 36.6% in week 1 to 7.5% in week 7 and about zero in week 8, and the waiver did not clearly bring in more night customers.
-
-**Risks**
-- Bengaluru and Mumbai are close to break-even before refunds and below it after them ({lakh(target_refunds.profit.sum())} together). Review them weekly.
-- Moving orders to fewer stores means longer trips, which could hurt the 10-minute promise.
-- Eight weeks, no seasonality control, and week 8 alone is noisy: a small lasting lift can't be ruled out.
-""")
+    st.html('<div class="lead">End free night delivery now. Keep nights in Bengaluru and Mumbai. In Hyderabad and Gurugram, pilot 2 night stores '
+            "instead of 4 for four weeks, and stop nights there if the pilot misses its pass mark.</div>")
+    st.markdown("### Evidence")
+    cards([
+        ("Half-empty stores cause the loss", f"A night order earns about ₹49 before store cost but carries ₹70 of it. Hyderabad and Gurugram get about 23 orders per store-night "
+         f"today and need about 37 at the full fee. They account for {lakh(today.profit[['Hyderabad', 'Gurugram']].sum())[1:]} of the {lakh(today.profit.sum())[1:]} loss."),
+        ("Free delivery costs more than it brings in", f"It lifted night orders per user by 14.9% but cut margin by {rs(-m.Difference)} per user "
+         f"(95% interval {rs(-m.high)} to {rs(-m.low)}). Ending it is worth {lakh(no_waiver.profit.sum() - today.profit.sum())[1:]} over 8 weeks."),
+        ("It built no clear habit", "The lift fell from 36.6% in week 1 to 7.5% in week 7 and about zero in week 8. It did not clearly bring in more night customers.")])
+    st.markdown("### Risks")
+    cards([
+        ("Break-even, not profit", f"Bengaluru and Mumbai come out {lakh(target.profit.sum())[1:]} ahead before refunds, but {lakh(target_refunds.profit.sum())[1:]} behind after them. Review weekly."),
+        ("Fewer stores, longer trips", "Moving orders to fewer stores could hurt the 10-minute promise. No store closed during the data, so this needs a pilot."),
+        ("Eight weeks is short", "There is no seasonality control, week 8 alone is noisy, and a small lasting lift can't be ruled out.")])
 
 def summary(x, by):
     g = x.groupby(by)
@@ -209,6 +226,7 @@ def summary(x, by):
     }).round(2)
 
 with dashboard:
+    section("01", "Explore", "Every number, filtered your way")
     a, b, cities, (w1, w2) = filters("dash")
     bands = a.pills("Hour band", ["night", "day"], selection_mode="multi", default=["night", "day"])
     groups = b.pills("Experiment group", ["free_delivery", "control"], selection_mode="multi", default=["free_delivery", "control"],
@@ -242,15 +260,15 @@ with dashboard:
         with b:
             st.markdown("**Margin per order by city and hour, after store cost (₹)**")
             heat = d.groupby(["city", "hour"]).margin.mean().round(2).reset_index()
-            st.altair_chart(alt.Chart(heat).mark_rect(stroke="#0e1430", strokeWidth=1).encode(
+            st.altair_chart(alt.Chart(heat).mark_rect(stroke="#0a0b0e", strokeWidth=1).encode(
                 x=alt.X("hour:O", title="Hour (IST)", axis=alt.Axis(labelAngle=0, labelOverlap=True)), y=alt.Y("city:N", title=None),
-                color=alt.Color("margin:Q", title=None, scale=alt.Scale(domain=[-120, 0, 120], range=["#dc3c3d", "#383838", "#338ced"], clamp=True), legend=alt.Legend(orient="bottom")),
+                color=alt.Color("margin:Q", title=None, scale=alt.Scale(domain=[-120, 0, 120], range=["#ff6b4f", "#26282e", "#c4cbd6"], clamp=True, interpolate="rgb"), legend=alt.Legend(orient="bottom")),
                 tooltip=["city", "hour", "margin"]).properties(height=280), width="stretch")
         st.markdown("**City and hour band**")
         st.dataframe(summary(d, ["city", "band"]).reset_index().rename(columns=NAMES).style.format(
             {"Orders": "{:,}", "GMV (₹)": "{:,.0f}", "AOV (₹)": "{:.2f}", "Margin per order (₹)": "{:.2f}", "On time (%)": "{:.1f}"}), width="stretch", hide_index=True)
 
-        st.subheader("Drill down: night stores in one city")
+        section("02", "Drill-down", "Night stores in one city")
         city = st.selectbox("City to drill into", cities)
         x = d[(d.city == city) & (d.band == "night") & (d.week >= 9)]
         if x.empty:
@@ -266,7 +284,7 @@ with dashboard:
             st.caption("Each store is charged its own cost. With one experiment group selected, that group carries the full store cost.")
 
 with experiment:
-    st.subheader("Did free night delivery pay for itself?")
+    section("01", "Free delivery against control", "Did free night delivery pay for itself?")
     _, _, cities, (w1, w2) = filters("exp")
     u = users[users.city.isin(cities)]
     weeks = range(max(w1, 9), w2 + 1)
@@ -285,7 +303,7 @@ with experiment:
         st.caption(f"{size['free_delivery']:,} free-delivery and {size['control']:,} control users, including those who never ordered. "
                    "Margin is after refunds and before store cost. The pre-launch row should show no clear difference: that is the randomisation check. "
                    "Night AOV treats orders as independent, so its interval is slightly narrow.")
-        st.subheader("Novelty check: the lift fades week by week")
+        section("02", "Novelty check", "The lift fades week by week")
         enc = alt.X("week:O", title="Week since launch", axis=alt.Axis(labelAngle=0))
         band = alt.Chart(lift).mark_rule(color=FREE, strokeWidth=2, opacity=0.6).encode(x=enc, y=alt.Y("low:Q", title="Lift in night orders per user (%)"), y2="high:Q")
         dots = alt.Chart(lift).mark_circle(color=FREE, size=110, opacity=1).encode(x=enc, y="lift:Q", tooltip=[
@@ -293,20 +311,20 @@ with experiment:
         st.altair_chart((zero_line() + band + dots).properties(height=300), width="stretch")
         st.caption("Dots are the weekly lift over control, bars the 95% interval. An interval that crosses zero means no clear lift that week.")
 
-        st.subheader("Do night users order more during the day?")
+        section("03", "Bonus: cannibalisation", "Do night users order more during the day?")
         dw = o[(o.band == "day") & o.customer_id.isin(u.customer_id)].groupby(["week", "grp"]).size().rename("orders").reset_index()
         dw["per_user"] = dw.orders / dw.grp.map(size)
         weekly_chart(dw, "per_user", "Day orders per user, by group", "grp", GROUP, ".3f")
         st.caption("No. Day orders look the same in both groups before and after launch, so free night delivery neither adds to nor eats into them.")
 
-        st.subheader("Could this result be wrong?")
+        section("04", "Limits", "Could this result be wrong?")
         st.markdown("- **Average hides the trend.** About half of the extra orders over 8 weeks came in the first two.\n"
                     "- **Week 8 is one week.** Its interval includes both a small loss and a small gain.\n"
                     "- **Several measures are tested at once.** The orders and margin results are far from chance, but a single borderline row should not drive a decision.\n"
                     "- **Eight weeks can't show** seasonality, or what users do when a perk they already have is taken away.")
 
 with answers:
-    st.subheader("The 12 business questions")
+    section("01", "Answer table", "The 12 business questions")
     st.caption("Night is 00:00 to 04:00 IST. Since launch means from 28 September 2026. Each query runs on the tables built by analysis.sql, "
                "and crosscheck.py gets the same 12 answers in pandas without using the SQL.")
     for i, a in enumerate(facts["answers"], 1):
@@ -316,7 +334,7 @@ with answers:
 
 with quality:
     n = facts["quality"]
-    st.subheader("What was wrong with the data, and what I did")
+    section("01", "Cleaning log", "What was wrong with the data")
     tiles([("Raw rows", f"{n['raw']:,}", ""), ("Clean delivered orders", f"{n['clean']:,}", ""),
            ("Night share, UTC left unfixed", f"{n['night_share_without_utc_fix']:.1f}%", f"correct: {n['night_share']:.1f}%")])
     st.markdown(f"The time-zone fix matters most. Left alone, night orders would look like {n['night_share_without_utc_fix']:.1f}% of orders instead of {n['night_share']:.1f}%.")
@@ -329,11 +347,11 @@ with quality:
         ("Refunds as negative rows", n["refunds"], "Linked to the parent order and its time", "A night order refunded by day counted as a day refund"),
     ], columns=["Issue", "Raw rows affected", "Fix", "What goes wrong without it"]).set_index("Issue").style.format({"Raw rows affected": "{:,}"}))
     st.caption("Issues overlap, so the rows do not add up to the difference between raw and clean.")
-    st.subheader("How margin is built")
+    section("02", "Unit economics", "How margin is built")
     st.code("22% × (GMV − discount) + delivery fee\n  − rider cost for that hour\n  − ₹7 packaging\n  − ₹2,300 per night store per night, including nights with no orders", language=None)
 
 with forecast:
-    st.subheader("Night orders, next 4 weeks")
+    section("01", "Bonus: forecast", "Night orders, next 4 weeks")
     series = daily(o)
     model_mape, naive_mape, test, pred = backtest(series)
     fc = fit_predict(series, 28)
@@ -348,13 +366,13 @@ with forecast:
                "It assumes today's policy, including the waiver for half the users, continues.")
 
 with chat:
-    st.subheader("Ask the data")
+    section("01", "Bonus: ask the data", "Ask a question, see the SQL")
     st.caption("Reads your question by keyword, writes SQL and runs it on the cleaned orders. There is no language model behind it, so it can't make up a number. "
                "It covers orders, GMV, AOV, margin, on-time, refund rate and repeat rate, by city, store, hour, week, band or group.")
     ask_box()
 
 with ai:
-    st.subheader("Where AI helped, and where it was wrong")
+    section("01", "AI judgment", "Where AI helped, and where it was wrong")
     st.markdown("""
 I used Claude to profile the data, write the SQL, the experiment analysis and this dashboard, and draft the report.
 
@@ -370,5 +388,3 @@ I used Claude to profile the data, write the SQL, the experiment analysis and th
 
 **Where AI is not used.** “Ask the data” runs plain SQL with no language model, because a wrong number would be worse than no answer.
 """)
-    st.markdown("[Code and SQL on GitHub](https://github.com/Kavin-JS/Zippto-Night-Owl) · "
-                "[Full report (PDF)](https://github.com/Kavin-JS/Zippto-Night-Owl/blob/main/Zippto_report.pdf)")
