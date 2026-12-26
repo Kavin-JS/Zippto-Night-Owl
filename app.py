@@ -12,6 +12,25 @@ st.set_page_config(page_title="Zippto Night Owl", page_icon="🦉", layout="wide
 NIGHT, DAY, FREE, CONTROL, LOSS, MUTED = "#c98500", "#3987e5", "#00a888", "#9887ef", "#dc3c3d", "#a5add0"
 BAND = alt.Scale(domain=["night", "day"], range=[NIGHT, DAY])
 GROUP = alt.Scale(domain=["free_delivery", "control"], range=[FREE, CONTROL])
+st.html(f"""<style>
+[data-testid="stMainBlockContainer"] {{ padding-top: 3.5rem; max-width: 1180px; }}
+h1 {{ font-size: clamp(1.8rem, 4.2vw, 2.9rem) !important; line-height: 1.12 !important; text-wrap: balance; }}
+/* columns wrap to a new line instead of squeezing their content */
+[data-testid="stHorizontalBlock"] {{ flex-wrap: wrap; }}
+[data-testid="stColumn"] {{ min-width: min(100%, 320px); }}
+[data-testid="stColumn"] [data-testid="stColumn"] {{ min-width: min(100%, 150px); }}
+[data-testid="stButtonGroup"] * {{ flex-wrap: wrap; max-width: 100%; mask-image: none !important; }}
+.tiles {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }}
+.tile {{ background: #182044; border-radius: 10px; padding: 14px 16px; }}
+.tile .label, .tile .note {{ color: {MUTED}; font-size: .86rem; line-height: 1.35; }}
+.tile .value {{ font-size: 1.65rem; font-weight: 700; margin: 2px 0; font-variant-numeric: tabular-nums; }}
+.bars {{ display: grid; gap: 16px; }}
+.bars .head {{ display: flex; justify-content: space-between; gap: 16px; margin-bottom: 6px; }}
+.bars .head b {{ white-space: nowrap; font-variant-numeric: tabular-nums; }}
+.bars .track {{ position: relative; height: 20px; background: #182044; border-radius: 4px; }}
+.bars .bar {{ position: absolute; top: 0; bottom: 0; border-radius: 4px; }}
+.bars .tick {{ position: absolute; top: -4px; bottom: -4px; width: 2px; background: #f5efdc; }}
+</style>""")
 NAMES = {"city": "City", "band": "Band", "week": "Week", "hour": "Hour", "grp": "Group", "store_id": "Store", "orders": "Orders", "customers": "Customers",
          "GMV": "GMV (₹)", "gmv": "GMV (₹)", "net_gmv": "Net GMV (₹)", "AOV": "AOV (₹)", "aov": "AOV (₹)", "margin_per_order": "Margin per order (₹)",
          "on_time_pct": "On time (%)", "refund_pct": "Refund rate (%)", "repeat_pct": "Repeat rate (%)", "orders_per_night": "Orders per night",
@@ -33,25 +52,47 @@ facts = st.cache_data(lambda: json.load(open("facts.json", encoding="utf-8")))()
 def zero_line():
     return alt.Chart(pd.DataFrame({"y": [0]})).mark_rule(color=MUTED).encode(y="y:Q")
 
-def money_bars(df, name, height):
-    """Horizontal profit bars, red for a loss and green for a gain, with the value written at the end."""
-    df = df.assign(label=df.profit.map(lakh), lakh=df.profit / 1e5)
-    pad = max(abs(df.lakh).max() * 0.35, 0.5)
-    x = alt.X("lakh:Q", title="₹ lakh over 8 weeks", scale=alt.Scale(domain=[min(df.lakh.min(), 0) - pad, max(df.lakh.max(), 0) + pad]))
-    y = alt.Y(f"{name}:N", sort=None, title=None, axis=alt.Axis(labelLimit=320))
-    tip = [f"{name}:N", alt.Tooltip("label:N", title="Night profit")]
-    bars = alt.Chart(df).mark_bar(size=22, cornerRadiusEnd=4).encode(
-        x=x, y=y, color=alt.condition("datum.lakh < 0", alt.value(LOSS), alt.value(FREE)), tooltip=tip)
-    text = lambda side, dx, test: alt.Chart(df).transform_filter(test).mark_text(align=side, dx=dx, color="#f5efdc", fontSize=13).encode(
-        x=x, y=y, text="label:N")
-    rule = alt.Chart(pd.DataFrame({"x": [0]})).mark_rule(color=MUTED).encode(x="x:Q")
-    st.altair_chart((bars + text("right", -6, "datum.lakh < 0") + text("left", 6, "datum.lakh >= 0") + rule).properties(height=height), width="stretch")
+def tiles(items):
+    """Number tiles that wrap instead of shrinking. items: (label, value, note)."""
+    st.html('<div class="tiles">' + "".join(
+        f'<div class="tile"><div class="label">{a}</div><div class="value">{b}</div><div class="note">{c}</div></div>' for a, b, c in items) + "</div>")
+
+def money_bars(rows):
+    """Profit bars around a zero line, with each name and value on its own line so they can't collide. rows: (name, rupees)."""
+    loss, gain = max([-v for _, v in rows] + [0]), max([v for _, v in rows] + [0])
+    span = 100 / ((loss + gain) or 1)
+    left = loss * span
+    html = ""
+    for name, v in rows:
+        width = abs(v) * span
+        start, color = (left - width, LOSS) if v < 0 else (left, FREE)
+        html += (f'<div class="row"><div class="head"><span>{name}</span><b>{lakh(v)}</b></div><div class="track">'
+                 f'<div class="bar" style="left:{start:.2f}%;width:{width:.2f}%;background:{color}"></div><div class="tick" style="left:{left:.2f}%"></div></div></div>')
+    st.html(f'<div class="bars">{html}</div>')
+
+def fill_bars(plan):
+    """Orders per store-night against the number needed to break even."""
+    have = plan.orders / plan.stores / NIGHTS
+    need = STORE_COST * plan.orders / plan.before_store
+    scale = 100 / (max(have.max(), need.max()) * 1.08)
+    html = "".join(
+        f'<div class="row"><div class="head"><span>{c}</span><b>{have[c]:.0f} orders, needs {need[c]:.0f}</b></div><div class="track">'
+        f'<div class="bar" style="left:0;width:{have[c]*scale:.2f}%;background:{NIGHT}"></div><div class="tick" style="left:{need[c]*scale:.2f}%"></div></div></div>'
+        for c in have.sort_values(ascending=False).index)
+    st.html(f'<div class="bars">{html}</div>')
+
+def filters(key):
+    """City and week controls, shown above the charts they change."""
+    a, b = st.columns(2, gap="large")
+    every = sorted(o.city.unique())
+    picked = a.pills("City", every, selection_mode="multi", default=every, key=f"{key}_city")
+    return a, b, picked, b.slider("Weeks (night delivery launched in week 9)", 1, 16, (9, 16), key=f"{key}_weeks")
 
 def weekly_chart(df, col, title, color, scale, fmt):
     st.markdown(f"**{title}**")
     launch = alt.Chart(pd.DataFrame({"week": [9]})).mark_rule(color=MUTED, strokeDash=[6, 4]).encode(x="week:O")
     line = alt.Chart(df).mark_line(strokeWidth=2, point=alt.OverlayMarkDef(size=60)).encode(
-        x=alt.X("week:O", title="Week (night launch = 9)", axis=alt.Axis(labelAngle=0)), y=alt.Y(f"{col}:Q", title=None),
+        x=alt.X("week:O", title="Week", axis=alt.Axis(labelAngle=0, labelOverlap=True)), y=alt.Y(f"{col}:Q", title=None),
         color=alt.Color(f"{color}:N", scale=scale, legend=alt.Legend(orient="top", title=None)),
         tooltip=["week:O", f"{color}:N", alt.Tooltip(f"{col}:Q", format=fmt)])
     st.altair_chart((launch + line if 9 in set(df.week) else line).properties(height=260), width="stretch")
@@ -78,11 +119,12 @@ def policy_simulator():
         mine = simulate(nights_only, users, stores, waiver, plan, kept, cost, minus_refunds)
         base = simulate(nights_only, users, stores, refunds=minus_refunds)
         total, orders = mine.profit.sum(), mine.orders.sum()
-        k = st.columns(3)
-        k[0].metric("Night profit, ₹ lakh", f"{total/1e5:+.2f}", f"{(total - base.profit.sum())/1e5:+.2f} vs today")
-        k[1].metric("Night orders", f"{orders:,.0f}", f"{100*(orders/base.orders.sum()-1):+.0f}% vs today")
-        k[2].metric("Profit per order", rs(total / orders) if orders else "–")
-        money_bars(mine.rename_axis("city").reset_index()[["city", "profit"]], "city", 220)
+        gain = total - base.profit.sum()
+        tiles([("Night profit, 8 weeks", lakh(total), f"{lakh(gain)} against today"),
+               ("Night orders", f"{orders:,.0f}", f"{100*(orders/base.orders.sum()-1):+.0f}% against today"),
+               ("Profit per order", rs(total / orders) if orders else "–", "after store cost")])
+        st.write("")
+        money_bars(list(mine.profit.items()))
 
 @st.fragment  # reruns on its own, so its controls respond quickly
 def ask_box():
@@ -107,30 +149,27 @@ def ask_box():
             st.code(sql, language="sql")
             st.caption("Weeks 9–16 (since launch) unless you name weeks or say “overall”. Margin is after store cost and before refunds.")
 
+per_order = today.profit.sum() / today.orders.sum()
 st.title("Night delivery is losing money. Two moves bring it close to break-even.")
-st.markdown(f"Zippto ran midnight to 4 AM delivery for 8 weeks and lost **{lakh(today.profit.sum())[1:]}** on it: "
-            f"**{rs(today.profit.sum()/today.orders.sum())} per night order**, against **₹97.17 earned** on a day order. "
-            "The orders themselves make money. Half-empty stores and free delivery are what sink it.")
+tiles([("Lost on nights in 8 weeks", lakh(today.profit.sum())[1:], "midnight to 4 AM, 4 cities"),
+       ("Each night order", rs(per_order), "after store cost"),
+       ("Each day order", "₹97.17", "for comparison"),
+       ("If both moves are made", lakh(target.profit.sum()), f"{lakh(target_refunds.profit.sum())} after refunds")])
 
-tabs = st.tabs(["Decision", "Dashboard", "Experiment", "12 answers", "Data quality", "Forecast", "Ask the data", "AI judgment"])
+tabs = st.tabs(["Decision", "Dashboard", "Experiment", "12 answers", "Data quality", "Forecast", "Ask", "AI use"])
 decision, dashboard, experiment, answers, quality, forecast, chat, ai = tabs
 
-with st.sidebar:
-    st.header("Filters")
-    st.caption("The Dashboard tab uses all of these. The Experiment tab uses city and week. Other tabs use the full data.")
-    cities = st.multiselect("City", sorted(o.city.unique()), sorted(o.city.unique()))
-    bands = st.multiselect("Hour band", ["day", "night"], ["day", "night"])
-    w1, w2 = st.slider("Week (9 = night launch, 28 Sep)", 1, 16, (9, 16))
-    groups = st.multiselect("Experiment group", ["control", "free_delivery"], ["control", "free_delivery"])
-    refunds = st.checkbox("Deduct refunds from margin", False)
-
 with decision:
-    st.subheader("What each move is worth")
-    money_bars(pd.DataFrame({
-        "plan": ["Today", "1. End the free-delivery waiver", "2. Also close Hyderabad and Gurugram nights"],
-        "profit": [today.profit.sum(), no_waiver.profit.sum(), target.profit.sum()]}), "plan", 190)
-    st.caption("Night profit over 8 weeks, before refunds. “End the waiver” applies the control group's behaviour to every user. "
-               f"After refunds the last plan is still at {lakh(target_refunds.profit.sum())}, so this is break-even, not a profit centre.")
+    a, b = st.columns(2, gap="large")
+    with a:
+        st.subheader("What each move is worth")
+        money_bars([("Today", today.profit.sum()), ("1. End free night delivery", no_waiver.profit.sum()),
+                    ("2. Also stop nights in Hyderabad and Gurugram", target.profit.sum())])
+        st.caption("Night profit over 8 weeks, before refunds. Move 1 assumes every user behaves like the control group, who always paid.")
+    with b:
+        st.subheader("Why: two cities can't fill their stores")
+        fill_bars(no_waiver)
+        st.caption("Orders per store per night if everyone pays the fee. The white line is what a store needs to cover its ₹2,300 nightly cost.")
 
     st.divider()
     st.subheader("Test your own plan")
@@ -151,7 +190,7 @@ instead of 4 for four weeks, and close the city's nights if it misses the pass m
 
 **Evidence**
 1. **Nights lose money because stores sit empty.** A night order earns about ₹49 before store cost and carries ₹70 of it.
-   Hyderabad and Gurugram get about 23 orders per store-night and need about 37 at the full fee. They lose {lakh(today.profit[["Hyderabad", "Gurugram"]].sum())[1:]} of the {lakh(today.profit.sum())[1:]}.
+   Hyderabad and Gurugram get about 23 orders per store-night today and need about 37 at the full fee. They lose {lakh(today.profit[["Hyderabad", "Gurugram"]].sum())[1:]} of the {lakh(today.profit.sum())[1:]}.
 2. **The waiver costs more than it brings in.** It lifted night orders per user by 14.9%, but cut margin by {rs(-m.Difference)} per user
    (95% interval {rs(-m.high)} to {rs(-m.low)}). Ending it is worth {lakh(no_waiver.profit.sum() - today.profit.sum())} over 8 weeks.
 3. **It did not build a habit.** The lift fell from 36.6% in week 1 to 7.5% in week 7 and about zero in week 8, and the waiver did not clearly bring in more night customers.
@@ -162,11 +201,6 @@ instead of 4 for four weeks, and close the city's nights if it misses the pass m
 - Eight weeks, no seasonality control, and week 8 alone is noisy: a small lasting lift can't be ruled out.
 """)
 
-d = o[o.city.isin(cities) & o.band.isin(bands) & o.week.between(w1, w2) & o.grp.isin(groups)].copy()
-if refunds:
-    d["margin"] -= d.refund
-    d["unit_margin"] -= d.refund
-
 def summary(x, by):
     g = x.groupby(by)
     return pd.DataFrame({
@@ -175,17 +209,23 @@ def summary(x, by):
     }).round(2)
 
 with dashboard:
+    a, b, cities, (w1, w2) = filters("dash")
+    bands = a.pills("Hour band", ["night", "day"], selection_mode="multi", default=["night", "day"])
+    groups = b.pills("Experiment group", ["free_delivery", "control"], selection_mode="multi", default=["free_delivery", "control"],
+                     format_func={"free_delivery": "Free delivery", "control": "Control"}.get)
+    refunds = b.checkbox("Deduct refunds from margin", False)
+    d = o[o.city.isin(cities) & o.band.isin(bands) & o.week.between(w1, w2) & o.grp.isin(groups)].copy()
+    if refunds:
+        d["margin"] -= d.refund
+        d["unit_margin"] -= d.refund
     if d.empty:
         st.warning("No orders match these filters.")
     else:
         per_customer = d.groupby("customer_id").size()
-        k = st.columns(6)
-        k[0].metric("Orders", f"{len(d):,}")
-        k[1].metric("GMV", f"₹{d.gmv.sum()/1e7:.2f} cr")
-        k[2].metric("AOV", f"₹{d.gmv.mean():.0f}")
-        k[3].metric("Margin / order", rs(d.margin.mean()))
-        k[4].metric("Repeat rate", f"{100*(per_customer >= 2).mean():.1f}%")
-        k[5].metric("On time", f"{100*d.on_time.mean():.1f}%")
+        tiles([("Orders", f"{len(d):,}", ""), ("GMV", f"₹{d.gmv.sum()/1e7:.2f} cr", ""), ("Average order value", f"₹{d.gmv.mean():.0f}", ""),
+               ("Margin per order", rs(d.margin.mean()), "after store cost"), ("Repeat rate", f"{100*(per_customer >= 2).mean():.1f}%", "2 or more orders"),
+               ("On time", f"{100*d.on_time.mean():.1f}%", "within the promise")])
+        st.write("")
         weekly = summary(d, ["week", "band"]).reset_index()
         for col, (key, title, fmt) in zip(st.columns(3), [("orders", "Orders", ",.0f"), ("margin_per_order", "Margin per order (₹)", ",.2f"),
                                                           ("on_time_pct", "On time (%)", ".1f")]):
@@ -195,16 +235,16 @@ with dashboard:
         with a:
             st.markdown("**Margin per order by hour, before store cost (₹)**")
             hourly = d.groupby(["hour", "band"]).unit_margin.mean().reset_index()
-            st.altair_chart(alt.Chart(hourly).mark_bar(size=18, cornerRadiusEnd=4).encode(
-                x=alt.X("hour:O", title="Hour (IST)", axis=alt.Axis(labelAngle=0)), y=alt.Y("unit_margin:Q", title=None),
+            st.altair_chart(alt.Chart(hourly).mark_bar(cornerRadiusEnd=3).encode(
+                x=alt.X("hour:O", title="Hour (IST)", axis=alt.Axis(labelAngle=0, labelOverlap=True)), y=alt.Y("unit_margin:Q", title=None),
                 color=alt.Color("band:N", scale=BAND, legend=alt.Legend(orient="top", title=None)),
                 tooltip=["hour:O", "band:N", alt.Tooltip("unit_margin:Q", format=".2f")]).properties(height=280), width="stretch")
         with b:
             st.markdown("**Margin per order by city and hour, after store cost (₹)**")
             heat = d.groupby(["city", "hour"]).margin.mean().round(2).reset_index()
-            st.altair_chart(alt.Chart(heat).mark_rect(stroke="#0e1430", strokeWidth=2).encode(
-                x=alt.X("hour:O", title="Hour (IST)", axis=alt.Axis(labelAngle=0)), y=alt.Y("city:N", title=None),
-                color=alt.Color("margin:Q", title=None, scale=alt.Scale(domain=[-120, 0, 120], range=["#dc3c3d", "#383838", "#338ced"], clamp=True)),
+            st.altair_chart(alt.Chart(heat).mark_rect(stroke="#0e1430", strokeWidth=1).encode(
+                x=alt.X("hour:O", title="Hour (IST)", axis=alt.Axis(labelAngle=0, labelOverlap=True)), y=alt.Y("city:N", title=None),
+                color=alt.Color("margin:Q", title=None, scale=alt.Scale(domain=[-120, 0, 120], range=["#dc3c3d", "#383838", "#338ced"], clamp=True), legend=alt.Legend(orient="bottom")),
                 tooltip=["city", "hour", "margin"]).properties(height=280), width="stretch")
         st.markdown("**City and hour band**")
         st.dataframe(summary(d, ["city", "band"]).reset_index().rename(columns=NAMES).style.format(
@@ -227,6 +267,7 @@ with dashboard:
 
 with experiment:
     st.subheader("Did free night delivery pay for itself?")
+    _, _, cities, (w1, w2) = filters("exp")
     u = users[users.city.isin(cities)]
     weeks = range(max(w1, 9), w2 + 1)
     if len(weeks) == 0 or u.empty:
@@ -234,15 +275,13 @@ with experiment:
     else:
         r, lift = experiment_tables(cities, weeks[0], weeks[-1])
         f, m = r.loc["Frequency: night orders per user"], r.loc["Margin per user, all orders (₹)"]
-        k = st.columns(4)
-        k[0].metric("Night orders / user, free", f"{f['Free delivery']:.3f}")
-        k[1].metric("Night orders / user, control", f"{f.Control:.3f}")
-        k[2].metric("Lift", f"{100*f.Difference/f.Control:.1f}%")
-        k[3].metric("Margin per user, free vs control", rs(m.Difference))
+        tiles([("Night orders per user, free", f"{f['Free delivery']:.3f}", ""), ("Night orders per user, control", f"{f.Control:.3f}", ""),
+               ("Lift in orders", f"{100*f.Difference/f.Control:+.1f}%", "free against control"), ("Margin per user", rs(m.Difference), "free against control")])
         size = u.grp.value_counts()
-        table = r.reset_index(names="Measure")
-        table["Clear difference?"] = ["Yes" if lo > 0 or hi < 0 else "No" for lo, hi in zip(r.low, r.high)]
-        st.dataframe(table.rename(columns={"low": "95% low", "high": "95% high"}).round(3), width="stretch", hide_index=True)
+        st.table(pd.DataFrame({
+            "Control": r.Control.map("{:,.2f}".format), "Free": r["Free delivery"].map("{:,.2f}".format),
+            "Difference (95% interval)": [f"{x:+.2f} ({lo:.2f} to {hi:.2f})" for x, lo, hi in zip(r.Difference, r.low, r.high)],
+            "Clear?": ["Yes" if lo > 0 or hi < 0 else "No" for lo, hi in zip(r.low, r.high)]}))
         st.caption(f"{size['free_delivery']:,} free-delivery and {size['control']:,} control users, including those who never ordered. "
                    "Margin is after refunds and before store cost. The pre-launch row should show no clear difference: that is the randomisation check. "
                    "Night AOV treats orders as independent, so its interval is slightly narrow.")
@@ -278,10 +317,8 @@ with answers:
 with quality:
     n = facts["quality"]
     st.subheader("What was wrong with the data, and what I did")
-    k = st.columns(3)
-    k[0].metric("Raw rows", f"{n['raw']:,}")
-    k[1].metric("Clean delivered orders", f"{n['clean']:,}")
-    k[2].metric("Night share, UTC left unfixed", f"{n['night_share_without_utc_fix']:.1f}%")
+    tiles([("Raw rows", f"{n['raw']:,}", ""), ("Clean delivered orders", f"{n['clean']:,}", ""),
+           ("Night share, UTC left unfixed", f"{n['night_share_without_utc_fix']:.1f}%", f"correct: {n['night_share']:.1f}%")])
     st.markdown(f"The time-zone fix matters most. Left alone, night orders would look like {n['night_share_without_utc_fix']:.1f}% of orders instead of {n['night_share']:.1f}%.")
     st.table(pd.DataFrame([
         ("UTC and IST timestamps mixed", n["utc"], "Added 5h30 to rows ending in Z", "Night orders land in the day band, and day orders in the night band"),
@@ -300,10 +337,8 @@ with forecast:
     series = daily(o)
     model_mape, naive_mape, test, pred = backtest(series)
     fc = fit_predict(series, 28)
-    k = st.columns(3)
-    k[0].metric("Next 28 days", f"{fc.sum():,.0f} orders")
-    k[1].metric("Backtest error, model", f"{model_mape:.1f}%")
-    k[2].metric("Backtest error, same day last week", f"{naive_mape:.1f}%")
+    tiles([("Next 28 days", f"{fc.sum():,.0f}", "night orders"), ("Model error", f"{model_mape:.1f}%", "on the last 14 days"),
+           ("Copying last week", f"{naive_mape:.1f}%", "error on the same days")])
     chart = pd.concat([series.rename("orders").to_frame().assign(kind="actual"), fc.rename("orders").to_frame().assign(kind="forecast")])
     st.altair_chart(alt.Chart(chart.reset_index(names="date")).mark_line(strokeWidth=2).encode(
         x=alt.X("date:T", title=None), y=alt.Y("orders:Q", title="Night orders per day"),
