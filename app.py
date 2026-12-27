@@ -55,8 +55,8 @@ def day_chart(by_hour, night, day):
     cols = ""
     for h in range(24):
         v = by_hour.get(h)
-        bar = "" if v is None else (f'<i style="bottom:{pct(down):.2f}%;height:{pct(v):.2f}%"></i>' if v >= 0 else
-                                    f'<i class="neg" style="top:{pct(up):.2f}%;height:{pct(-v):.2f}%"></i>')
+        bar = "" if v is None else (f'<i style="animation-delay:{h * 35}ms;bottom:{pct(down):.2f}%;height:{pct(v):.2f}%"></i>' if v >= 0 else
+                                    f'<i class="neg" style="animation-delay:{h * 35}ms;top:{pct(up):.2f}%;height:{pct(-v):.2f}%"></i>')
         cols += f'<div class="h">{bar}</div>'
     clock = "".join(f"<span>{ {0: 'Midnight', 6: '6 AM', 12: 'Noon', 18: '6 PM'}.get(h, '')}</span>" for h in range(24))
     return (f'<div class="hours" role="img" aria-label="Margin per order by hour. Midnight to 4 AM averages {night}. The other hours with orders average {day}.">'
@@ -73,7 +73,7 @@ def money_bars(rows):
         width = abs(v) * span
         start, color = (left - width, LOSS) if v < 0 else (left, GAIN)
         html += (f'<div class="row"><div class="head"><span>{name}</span><b>{lakh(v)}</b></div><div class="track">'
-                 f'<div class="bar" style="left:{start:.2f}%;width:{width:.2f}%;background:{color}"></div><div class="tick" style="left:{left:.2f}%"></div></div></div>')
+                 f'<div class="bar{" neg" if v < 0 else ""}" style="left:{start:.2f}%;width:{width:.2f}%;background:{color}"></div><div class="tick" style="left:{left:.2f}%"></div></div></div>')
     st.html(f'<div class="bars">{html}</div>')
 
 def fill_bars(plan):
@@ -159,13 +159,14 @@ per_order = today.profit.sum() / today.orders.sum()
 launched = o[o.week >= 9]
 REPO = "https://github.com/Kavin-JS/Zippto-Night-Owl"
 st.html(f"""
+<div class="sky"><div class="stars"></div><div class="stars two"></div><div class="dawn"></div><div class="moon"></div>
 <div class="by"><span><b>Zippto Night Owl</b>, an analysis by Kavin J S</span><span>India AI Open, data analyst round 2</span></div>
 <h1 class="find">Zippto loses {rs(-per_order)} on the average night order</h1>
 <p class="why">Over 8 weeks in 4 cities that came to {lakh(today.profit.sum())[1:]}. Ending free night delivery, and stopping nights in Hyderabad and Gurugram,
   would turn it into {lakh(target.profit.sum())}, or {lakh(target_refunds.profit.sum())} once refunds are counted.
   <a href="{REPO}/blob/main/Zippto_report.pdf" target="_blank">Read the report</a> or <a href="{REPO}" target="_blank">see the code and SQL</a>.</p>
 {day_chart(launched.groupby("hour").margin.mean(), rs(per_order), rs(launched[launched.band == "day"].margin.mean()))}
-<p class="note">Average margin per order in each hour since night delivery launched, after store cost and before refunds. There are no orders between 4 and 6 AM.</p>""")
+<p class="note">Average margin per order in each hour since night delivery launched, after store cost and before refunds. There are no orders between 4 and 6 AM.</p></div>""")
 st.write("")
 
 tabs = st.tabs(["Decision", "Dashboard", "Experiment", "12 answers", "Data quality", "Forecast", "Ask", "AI use"])
