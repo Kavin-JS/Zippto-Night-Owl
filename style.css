@@ -2,6 +2,7 @@
 :root { --ink: #151a3a; --mut: #5a6080; --night: #252f7a; --lamp: #ffc21a; --loss: #d8372a; --soft: #eceef6; }
 [data-testid="stHeader"] { background: #0b0f28; }
 [data-testid="stHeader"] * { color: #fff !important; }
+[data-testid="stToolbarActionButtonIcon"] { filter: brightness(0) invert(1); }  /* these icons are images */
 [data-testid="stMain"] { overflow-x: hidden; }
 [data-testid="stMainBlockContainer"] { padding-top: 3.75rem; max-width: 1200px; }
 /* columns wrap to a new line instead of squeezing their content */
