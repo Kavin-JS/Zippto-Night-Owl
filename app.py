@@ -367,7 +367,7 @@ with chat:
 with ai:
     section("AI use, errors and checks")
     st.markdown("""
-I used an AI assistant to profile the data, write the SQL, the experiment analysis and this dashboard, and draft the report.
+The idea, how I framed the problem, the analysis design and the decisions are mine. I directed the work and checked every result. I used an AI assistant to profile the data, write the SQL, the Python for the experiment analysis and this dashboard, and draft the report.
 
 **What it got wrong**
 - **Refund sign.** Its first pandas cross-check flipped the sign on refunds, giving wrong net GMV and negative refund rates. Comparing it with the SQL exposed it.
