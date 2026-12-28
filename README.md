@@ -19,6 +19,12 @@ Are late-night orders making or losing money? This is my analysis of the Zippto 
 </p>
 
 <p align="center">
+  <img src="docs/screenshots/dashboard.png" alt="Dashboard opening: Zippto loses 21.52 rupees on the average night order" width="100%">
+</p>
+
+<p align="center"><sub>The dashboard.</sub></p>
+
+<p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset=".github/readme/dark/card-1.svg">
     <img src=".github/readme/light/card-1.svg" alt="Clean, then answer: DuckDB SQL fixes duplicates, city spellings and mixed time zones first." width="49%">
