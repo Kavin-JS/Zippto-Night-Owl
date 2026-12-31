@@ -1,5 +1,5 @@
 """Experiment readout. Run from the CSV folder after analysis.sql logic (executes it first)."""
-import re, sys, pathlib, duckdb, numpy as np, pandas as pd
+import re, pathlib, duckdb, numpy as np, pandas as pd
 c = duckdb.connect()
 sql = pathlib.Path(__file__).with_name('analysis.sql').read_text()
 for s in c.extract_statements(re.sub(r'(?m)^\.print.*$', '', sql)):

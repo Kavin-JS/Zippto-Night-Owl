@@ -1,5 +1,5 @@
 """4-week night-order forecast: day-of-week pattern x recent level, tested on the last 14 days."""
-import numpy as np, pandas as pd
+import pandas as pd
 
 def daily(o):
     s = o[o.band == "night"].groupby("date").size()
