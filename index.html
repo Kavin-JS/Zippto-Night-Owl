@@ -1,128 +1,156 @@
-<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Zippto Night Owl · Kavin J S</title>
 <meta name="description" content="Are late-night orders making or losing money? An analysis by Kavin J S, with a policy simulator.">
-<link rel="icon" href="data:,">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif&family=Geist:wght@400;500&family=Geist+Mono:wght@400&display=swap">
-<style>/* Hallmark · shape: workbench · genre: atmospheric · theme: Lumen (by request) · redesign: full · copy: verbatim
- * hero: Settled · nav: edge-aligned · footer: mast · imagery: the project's own 24-hour chart · signature: the margin clock in a blueprint well
- * axes: dark/roman-serif/warm · posture: restrained · contrast: pass · fold: pass · v2.0.0 · lumen: night */
-/* Hallmark · pre-emit critique: P4 H4 E4 S4 R4 V4 · weakest: E, long analysis text is held to split columns */
-/* Hallmark · dropped link arrows and middle-dot separators (commas or separate columns instead) · the same words and figures */
-/* Hallmark · waive 47c · the 24-hour margin chart is real data drawn as a chart · blueprint grid is the theme surface under it only */
-@import url("./tokens.css");
-@import url("./base.css");
-
-body{font-variant-numeric:tabular-nums}
-h1,h2{font-variation-settings:"opsz" 96}
-.giant{display:block;width:max-content;max-width:100%;white-space:nowrap}
-.block{padding-block:var(--section-gap-s)}
-.cols{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:var(--space-xl) var(--space-2xl)}
-.row{display:flex;flex-wrap:wrap;gap:var(--space-sm);margin-top:var(--space-lg)}
-.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 var(--space-lg);border:1px solid var(--color-rule-2);border-radius:var(--radius-pill);background:transparent;color:var(--color-ink);font-weight:500;text-decoration:none;white-space:nowrap;cursor:pointer}
-.btn:hover{background:var(--color-paper-2)}
-.btn:active{transform:translateY(1px)}
-.btn:disabled{opacity:.55;cursor:not-allowed}
-.bar-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--space-xs) var(--space-lg);padding-block:var(--space-md);border-bottom:1px solid var(--color-rule);font-size:var(--text-sm)}
-.bar-top a,.bar-top button{display:inline-flex;align-items:center;justify-content:center;min-height:44px;min-width:44px;white-space:nowrap}
-pre{margin:0;padding:var(--space-lg);border:1px solid var(--color-rule);border-radius:var(--radius-card);background:var(--color-paper-2);font:400 var(--text-sm)/1.7 var(--font-outlier);white-space:pre-wrap;overflow-wrap:anywhere}
-
-h1,h2,h3,.bar-top,.btn,label,legend,.label{text-transform:lowercase}
-h1,h2,h3{line-height:1}
-.bar-top p{margin:0;color:var(--color-muted)}
-.hero{display:grid;grid-template-columns:minmax(0,6fr) minmax(0,5fr);gap:var(--space-2xl);align-items:center;min-height:calc(100svh - 90px);padding-block:var(--space-xl)}
-h1.giant{font-size:clamp(4rem,13.5vw,12rem)!important;line-height:.95;max-width:none}
-.hero .lead{margin-top:var(--space-md);color:var(--color-ink-2)}
-.label{font-size:var(--text-sm);color:var(--color-muted)}
-.hint{margin-top:var(--space-lg)}
-.well{border:1px solid var(--color-rule);border-radius:var(--radius-card);background-color:var(--color-paper-2)}
-.blueprint{background-image:linear-gradient(var(--rule-blueprint) 1px,transparent 1px),linear-gradient(90deg,var(--rule-blueprint) 1px,transparent 1px);background-size:48px 48px}
-.dial{padding:var(--space-lg)}
-.clock{width:100%;max-width:560px;height:auto;margin-inline:auto;fill:currentColor}
-.clock line[stroke="#e0a300"]{stroke:var(--color-muted)}
-.clock line[stroke="#e5483a"]{stroke:var(--color-accent)}
-.clock text{font-family:var(--font-display)}
-.clock text+text{font-family:var(--font-outlier);fill:var(--color-ink-2)}
-.btn.primary{background:var(--color-accent);border-color:var(--color-accent);color:var(--color-accent-ink)}
-.band{background:var(--color-paper-2);color:var(--color-ink)}
-.sec h2[data-fit]{font-size:var(--text-display-s)!important;white-space:normal;line-height:.98;margin:0 0 var(--space-md)}
-.sec .lead{margin-bottom:var(--space-md);max-width:28ch;font-size:var(--text-2xl);line-height:1.3}
-#answer .lead{font-family:var(--font-display);font-size:var(--text-section);line-height:1.08;max-width:28ch}
-.note{max-width:62ch;color:var(--color-ink-2)}
-.list{list-style:none;margin:0;padding:0;border-top:1px solid var(--color-rule-2)}
-.list li{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:var(--space-xs) var(--space-lg);padding-block:var(--space-lg);border-bottom:1px solid var(--color-rule)}
-h3{font-size:var(--text-2xl)}
-.sim{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:var(--space-2xl);margin-top:var(--space-xl);align-items:start}
-.sim>div{padding:var(--space-xl);border:1px solid var(--color-rule);border-radius:var(--radius-card);background:var(--color-paper)}
-fieldset{border:0;margin:0 0 var(--space-md);padding:0}
-legend{margin-bottom:var(--space-xs);color:var(--color-muted)}
-form label{display:block;min-height:36px;margin-bottom:var(--space-xs)}
-input{accent-color:var(--color-accent);margin:0 var(--space-xs) 0 0}
-input[type=range]{display:block;width:100%;min-height:32px}
-output{font-family:var(--font-outlier);color:var(--color-ink-2)}
-.nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:var(--space-lg);margin-bottom:var(--space-xl)}
-.nums b{display:block;font-family:var(--font-display);font-weight:400;font-size:var(--text-3xl);line-height:1.05}
-.figs{margin-block:var(--space-xl) var(--space-2xl);grid-template-columns:repeat(3,minmax(0,1fr))}
-.figs>div{border-top:1px solid var(--color-rule-2);padding-top:var(--space-md)}
-.figs b{font-size:var(--text-display)}
-.bar{margin-bottom:var(--space-md)}
-.bar p{display:flex;justify-content:space-between;gap:var(--space-sm);margin-bottom:var(--space-2xs)}
-.bar b{font-weight:500}
-.bar div{position:relative;height:16px;background:var(--color-paper-3)}
-.bar i{position:absolute;top:0;bottom:0}
-.bar i[style*="d8372a"]{background:var(--color-accent)!important}
-.bar i[style*="3a47a8"]{background:var(--color-muted)!important}
-.bar em{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--color-ink)}
-h3+.wk{margin-top:var(--space-md)}
-.wk{display:grid;grid-template-columns:76px minmax(0,1fr) 72px;gap:var(--space-sm);align-items:center;margin-block:var(--space-xs)}
-.wk i{display:block;height:16px;background:var(--color-accent)}
-.wk b{text-align:right;font-weight:500}
-.wk+.note{margin-top:var(--space-lg)}
-details{border-bottom:1px solid var(--color-rule);padding-block:var(--space-xs)}
-details:first-child{border-top:1px solid var(--color-rule-2)}
-summary{cursor:pointer;display:flex;flex-wrap:wrap;justify-content:space-between;gap:var(--space-2xs) var(--space-lg);min-height:48px;align-items:center}
-summary:hover{color:var(--color-accent)}
-summary b{display:flex;flex-wrap:wrap;gap:var(--space-2xs) var(--space-md);font:400 var(--text-sm)/1.5 var(--font-outlier);color:var(--color-ink-2)}
-details pre{margin-block:var(--space-sm)}
-summary b:has(span:nth-child(4)){display:grid;grid-template-columns:repeat(2,auto)}
-@media (max-width:40rem){summary b:has(span:nth-child(4)){grid-template-columns:auto}}
-.sec pre+.note{grid-column:2}
-.end{border-top:1px solid var(--color-rule)}
-.end h2[data-fit]{font-size:var(--text-display)!important}
-@media (max-width:60rem){.hero,.cols,.sim,.list li,.figs{grid-template-columns:minmax(0,1fr)}.sec pre+.note{grid-column:1}.sim>div{padding:var(--space-md)}.hero{min-height:0}}
-</style>
-</head>
-<body>
-<header id="top">
-<div class="container"><div class="bar-top"><p>Zippto, data analysis</p><p>Kavin J S</p></div></div>
-<div class="poster container hero">
-<div>
-<h1 class="giant" data-fit="1">Night Owl</h1>
-<p class="lead">India AI Open, Round 2</p>
-<div class="row"><a class="btn primary" href="#try">Try the simulator</a><a class="btn" href="https://zippto-night-owl-kavinjs.streamlit.app">Streamlit dashboard</a><a class="btn" href="https://github.com/Kavin-JS/Zippto-Night-Owl/blob/main/Zippto_report.pdf">Report and CFO memo</a></div>
-<p class="label hint">scroll</p>
-</div>
-<div class="well blueprint dial"><svg class="clock" viewBox="0 0 600 600" role="img" aria-label="24-hour clock of margin per order: the four night hours point inward as losses, day hours point outward as profit"><circle cx="300" cy="300" r="150" fill="none" stroke="currentColor" stroke-width="3"/><line x1="319.6" y1="151.3" x2="315.8" y2="179.6" stroke="#e5483a" stroke-width="24"/><line x1="357.4" y1="161.4" x2="346.1" y2="188.7" stroke="#e5483a" stroke-width="24"/><line x1="391.3" y1="181.0" x2="373.5" y2="204.2" stroke="#e5483a" stroke-width="24"/><line x1="419.0" y1="208.7" x2="395.9" y2="226.4" stroke="#e5483a" stroke-width="24"/><line x1="448.7" y1="319.6" x2="580.7" y2="337.0" stroke="#e0a300" stroke-width="30"/><line x1="438.6" y1="357.4" x2="561.3" y2="408.2" stroke="#e0a300" stroke-width="30"/><line x1="419.0" y1="391.3" x2="522.9" y2="471.1" stroke="#e0a300" stroke-width="30"/><line x1="391.3" y1="419.0" x2="471.5" y2="523.4" stroke="#e0a300" stroke-width="30"/><line x1="357.4" y1="438.6" x2="407.9" y2="560.4" stroke="#e0a300" stroke-width="30"/><line x1="319.6" y1="448.7" x2="336.8" y2="579.2" stroke="#e0a300" stroke-width="30"/><line x1="280.4" y1="448.7" x2="262.9" y2="581.7" stroke="#e0a300" stroke-width="30"/><line x1="242.6" y1="438.6" x2="191.5" y2="562.0" stroke="#e0a300" stroke-width="30"/><line x1="208.7" y1="419.0" x2="127.4" y2="524.9" stroke="#e0a300" stroke-width="30"/><line x1="181.0" y1="391.3" x2="75.8" y2="472.1" stroke="#e0a300" stroke-width="30"/><line x1="161.4" y1="357.4" x2="38.1" y2="408.5" stroke="#e0a300" stroke-width="30"/><line x1="151.3" y1="319.6" x2="22.0" y2="336.6" stroke="#e0a300" stroke-width="30"/><line x1="151.3" y1="280.4" x2="21.7" y2="263.4" stroke="#e0a300" stroke-width="30"/><line x1="161.4" y1="242.6" x2="39.5" y2="192.1" stroke="#e0a300" stroke-width="30"/><line x1="181.0" y1="208.7" x2="76.0" y2="128.1" stroke="#e0a300" stroke-width="30"/><line x1="208.7" y1="181.0" x2="127.8" y2="75.6" stroke="#e0a300" stroke-width="30"/><line x1="242.6" y1="161.4" x2="196.3" y2="49.6" stroke="#e0a300" stroke-width="30"/><line x1="280.4" y1="151.3" x2="264.5" y2="30.0" stroke="#e0a300" stroke-width="30"/><text x="300" y="296" text-anchor="middle" font-size="58" font-weight="900" font-stretch="75%">−₹21.52</text><text x="300" y="332" text-anchor="middle" font-size="18" font-family="Geist Mono,monospace">PER NIGHT ORDER</text></svg></div>
-</div>
-</header>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Space+Grotesk:wght@400;500;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--red:#ff5a36;--ink:#1d1030;--paper:#fffdf6;--yellow:#ffd23f;--head:"Dela Gothic One",sans-serif;--mono:"Space Mono",monospace}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--ink);color:var(--ink);font:400 clamp(20px,1.5vw,23px)/1.5 "Space Grotesk",sans-serif;overflow-x:hidden}
+a{color:inherit;text-underline-offset:.18em}
+:focus-visible{outline:4px solid currentColor;outline-offset:3px}
+h1,h2{font-family:var(--head);font-weight:400;line-height:1}
+h2{font-size:clamp(40px,6vw,92px);margin-bottom:28px}
+section{padding:clamp(56px,8vw,120px) clamp(20px,5vw,80px)}
+.in{max-width:1360px;margin:0 auto}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:clamp(32px,5vw,90px);align-items:center}
+.two>*{min-width:0}
+.red{background:var(--red)}.yellow{background:var(--yellow)}.paper{background:var(--paper)}.dark{background:var(--ink);color:var(--paper)}
+.hero{min-height:100svh;display:flex;align-items:center;padding-block:40px;overflow:hidden}
+.hero .in{width:100%;grid-template-columns:7fr 5fr}
+h1{font-size:clamp(76px,min(15vw,26vh),240px);line-height:.95}
+h1 span{display:block;white-space:nowrap}
+.hero p{font-size:clamp(21px,1.9vw,30px);max-width:30ch;margin:28px 0}
+.acts{display:flex;flex-wrap:wrap;gap:14px}
+.btn{display:inline-block;font:700 20px/1.2 "Space Grotesk",sans-serif;padding:16px 24px;border:3px solid currentColor;background:transparent;color:inherit;text-decoration:none;cursor:pointer}
+.btn.fill{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+.slip{background:var(--paper);font:400 clamp(16px,1.35vw,20px)/1.5 var(--mono);padding:36px clamp(18px,2.4vw,36px) 40px;position:relative;filter:drop-shadow(14px 18px 0 #0003);rotate:2.5deg;max-width:520px;width:100%;justify-self:center}
+.slip::before,.slip::after{content:"";position:absolute;left:0;right:0;height:14px;background:linear-gradient(-45deg,transparent 7px,var(--paper) 0) 0 0/20px 14px,linear-gradient(45deg,transparent 7px,var(--paper) 0) 0 0/20px 14px}
+.slip::before{top:-13px}.slip::after{bottom:-13px;scale:1 -1}
+.slip h2{font:700 1.25em var(--mono);text-align:center;margin-bottom:6px}
+.slip dl div{display:flex;justify-content:space-between;gap:12px;padding:5px 0}
+.slip dd{font-weight:700;white-space:nowrap}
+.slip hr{border:0;border-top:3px dashed var(--ink);margin:12px 0}
+.slip .sum{font-size:1.15em;font-weight:700}
+.slip .sum dd{background:var(--red);padding:0 8px;font-size:1.35em}
+.slip small{display:block;font-size:14px;line-height:1.4;margin-top:12px}
+@media (prefers-reduced-motion:no-preference){.slip{animation:print 1.4s steps(18) both}@keyframes print{from{clip-path:inset(-20px -30px 100% -30px)}to{clip-path:inset(-20px -30px -30px -30px)}}}
+.hours svg{width:100%;height:clamp(240px,48vh,480px);display:block;margin-top:20px}
+.hours .ax{display:grid;grid-template-columns:repeat(4,1fr);font:400 16px var(--mono);border-top:2px solid #fff5;padding-top:8px}
+.key{display:flex;flex-wrap:wrap;gap:12px 56px;margin-top:36px}
+.key b{display:block;font:400 clamp(44px,6vw,92px)/1.1 var(--head);color:var(--yellow)}
+.key div:first-child b{color:var(--red)}
+.note{font-size:18px;margin-top:20px;max-width:70ch}
+.ans h2{font-size:clamp(72px,10.5vw,168px);margin:0}
+.ans p+p{margin-top:20px}
+.ans .lead{font-size:clamp(26px,2.6vw,40px);line-height:1.3;font-weight:700}
+#sim{display:grid;grid-template-columns:7fr 5fr;gap:clamp(30px,4vw,70px);align-items:start}
+#sim>*{min-width:0}
+fieldset{border:0;margin-bottom:24px}
+legend{font-weight:700;margin-bottom:10px}
+.seg{display:flex;flex-wrap:wrap;gap:10px}
+.seg label{border:3px solid var(--ink);padding:10px 20px;font-weight:700;cursor:pointer}
+.seg input{position:absolute;opacity:0}
+.seg label:has(:checked){background:var(--ink);color:var(--paper)}
+.seg label:has(:focus-visible){outline:4px solid var(--ink);outline-offset:3px}
+.sl{display:grid;grid-template-columns:1fr 1fr;gap:8px 36px}
+.sl label{font-weight:700;display:flex;flex-wrap:wrap;justify-content:space-between}
+input[type=range]{width:100%;accent-color:var(--ink);height:38px}
+.ck{display:flex;gap:12px;align-items:center;margin:18px 0 22px;font-weight:700}
+.ck input{width:28px;height:28px;accent-color:var(--ink)}
+.till{rotate:0deg;filter:drop-shadow(14px 18px 0 #0003);position:sticky;top:30px}
+.till{animation:none!important}
+.till .big{font:700 clamp(34px,3.6vw,54px)/1.15 var(--mono);display:block;margin-bottom:10px}
+.bar p{display:flex;justify-content:space-between;gap:10px;margin-top:12px}
+.bar div{position:relative;height:18px;background:#1d103012}
+.bar i,.bar em{position:absolute;top:0;bottom:0}
+.bar em{width:3px;background:var(--ink);top:-4px;bottom:-4px}
+.lift{list-style:none;font:400 clamp(16px,1.6vw,22px) var(--mono)}
+.lift li{display:grid;grid-template-columns:5em 1fr 4.5em;gap:14px;align-items:center;padding:7px 0}
+.lift div{position:relative;height:34px}
+.lift i,.lift em,.lift u{position:absolute}
+.lift i{top:0;bottom:0;background:var(--red)}
+.lift em{top:50%;height:12px;margin-top:-6px;border:solid var(--ink);border-width:0 3px;background:linear-gradient(var(--ink),var(--ink)) center/100% 3px no-repeat}
+.lift u{top:-7px;bottom:-7px;width:3px;background:var(--ink)}
+.lift b{text-align:right}
+.res{margin-top:80px;display:grid;grid-template-columns:repeat(3,1fr);gap:40px}
+.res b{display:block;font:400 clamp(40px,5vw,76px)/1.15 var(--head)}
+.steps{list-style:none;counter-reset:s}
+.steps li{counter-increment:s;display:grid;grid-template-columns:90px minmax(0,340px) 1fr;gap:24px;border-top:3px solid var(--ink);padding:26px 0;align-items:baseline}
+.steps li::before{content:counter(s);font:400 56px var(--head)}
+.steps h3{font:400 clamp(24px,2.4vw,34px) var(--head)}
+details{border-top:2px solid #fff4}
+summary{display:grid;grid-template-columns:1fr auto;gap:10px 30px;padding:18px 0;cursor:pointer;font-weight:500}
+summary b{font:700 .85em var(--mono);color:var(--yellow);text-align:right}
+summary b span{display:block}
+pre{font:400 16px/1.6 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere}
+details pre{background:var(--paper);color:var(--ink);padding:20px;margin-bottom:20px}
+.run pre{background:var(--ink);color:var(--paper);padding:30px;font-size:clamp(15px,1.4vw,19px);margin-bottom:32px}
+footer{padding:40px clamp(20px,5vw,80px)}
+@media (max-width:900px){
+.two,.hero .in,#sim{grid-template-columns:minmax(0,1fr)}
+h1{font-size:clamp(70px,25vw,190px)}
+.slip{rotate:1.5deg}.till{position:static;rotate:0deg}
+.sl,.res{grid-template-columns:1fr}
+.steps li{grid-template-columns:56px 1fr;gap:8px 12px}.steps li p{grid-column:1/-1}
+.steps li::before{font-size:38px}
+summary{grid-template-columns:1fr}summary b{text-align:left}
+}
+</style></head><body>
 <main>
-<section class="sec block" id="answer"><div class="container cols"><h2 class="giant" data-fit=".9">The answer</h2><div><p class="lead">Are late-night orders making or losing money? Losing. Nights lost ₹6.32 lakh in 8 weeks, ₹21.52 per order. Ending the free-delivery waiver and stopping nights in Hyderabad and Gurugram brings them close to break-even.</p><p class="note">With no orders moved to other stores, that plan comes out ₹0.69 lakh ahead before refunds, and behind once refunds are counted. No store closed during the period the data covers, so my memo asks for a smaller pilot: 2 night stores instead of 4 in each of those two cities for four weeks.</p></div></div></section>
-<section class="sec block band" id="try"><div class="container"><h2 class="giant" data-fit=".9">Simulator</h2><p class="note">The dashboard’s policy simulator, rebuilt in plain JavaScript over totals computed from the repo data. Night profit over the 8 weeks since launch.</p>
-<div class="sim"><form id="sim" onsubmit="return false">
-<fieldset><legend class="label">Who gets free night delivery?</legend><label><input type="radio" name="w" value="none"> Nobody</label><label><input type="radio" name="w" value="half" checked> Half (today)</label><label><input type="radio" name="w" value="all"> Everyone</label></fieldset>
-<label>Bengaluru night stores: <output></output><input type="range" min="0" max="4" value="4" data-city="Bengaluru"></label><label>Mumbai night stores: <output></output><input type="range" min="0" max="4" value="4" data-city="Mumbai"></label><label>Gurugram night stores: <output></output><input type="range" min="0" max="4" value="4" data-city="Gurugram"></label><label>Hyderabad night stores: <output></output><input type="range" min="0" max="4" value="4" data-city="Hyderabad"></label>
-<label>Orders kept when a store closes: <output></output><input type="range" id="kept" min="0" max="100" value="75"></label>
-<label>Store cost per night (₹): <output></output><input type="range" id="cost" min="1000" max="3000" step="100" value="2300"></label>
-<label><input type="checkbox" id="ref"> Deduct refunds</label>
-<div class="row"><button type="button" class="btn" id="today">Today</button><button type="button" class="btn" id="rec">Headline plan</button></div>
-</form>
-<div><div aria-live="polite"><div class="nums"><div><b><span id="total">…</span></b><span class="label">Night profit, 8 weeks</span></div><div><b><span id="per">…</span></b><span class="label">Per night order</span></div><div><b><span id="ord">…</span></b><span class="label">Night orders</span></div></div></div><div id="bars"></div></div></div></div></section>
-<section class="sec block"><div class="container cols"><h2 class="giant" data-fit=".9">Method</h2><ul class="list"><li><h3>Clean</h3><p>340,249 raw order rows became 316,981 delivered orders in DuckDB SQL: I removed 3,702 duplicates and fixed city spellings and mixed UTC and IST timestamps.</p></li><li><h3>Check</h3><p>A separate pandas script recomputes the 12 business answers without reusing the SQL.</p></li><li><h3>Experiment</h3><p>Free night delivery against a control group, over every assigned user, including those who never ordered.</p></li><li><h3>Forecast</h3><p>Next 28 days of night orders. Error 3.7% on the last 14 days, against 3.9% for copying last week, so only slightly better.</p></li><li><h3>Ask the data</h3><p>The Streamlit app turns a question into SQL by keyword. No language model, so it cannot invent a number.</p></li></ul></div></section>
-<section class="sec block band"><div class="container"><h2 class="giant" data-fit=".9">Results</h2><div class="nums figs"><div><b>+14.9%</b><span class="label">night orders per user with free delivery</span></div><div><b>₹8.77</b><span class="label">margin lost per user, all orders</span></div><div><b>23 / 37</b><span class="label">orders per store-night in Hyderabad and Gurugram: actual against needed at full fee</span></div></div><h3>The lift faded, week by week</h3><div class="wk"><span class="label">Week 1</span><i style="width:100%"></i><b>+36.6%</b></div><div class="wk"><span class="label">Week 2</span><i style="width:74%"></i><b>+27.2%</b></div><div class="wk"><span class="label">Week 3</span><i style="width:33%"></i><b>+12.0%</b></div><div class="wk"><span class="label">Week 4</span><i style="width:39%"></i><b>+14.4%</b></div><div class="wk"><span class="label">Week 5</span><i style="width:28%"></i><b>+10.2%</b></div><div class="wk"><span class="label">Week 6</span><i style="width:34%"></i><b>+12.5%</b></div><div class="wk"><span class="label">Week 7</span><i style="width:20%"></i><b>+7.5%</b></div><div class="wk"><span class="label">Week 8</span><i style="width:0%"></i><b>+0.0%</b></div><p class="note">Weekly lift in night orders over control. The week 7 and 8 intervals include zero. Eight weeks of data cannot show seasonality.</p></div></section>
-<section class="sec block"><div class="container cols"><h2 class="giant" data-fit=".9">12 answers</h2><div><details><summary><span>1. Delivered orders after cleaning, all 16 weeks</span><b><span>316,981</span></b></summary><pre>SELECT count(*) FROM orders</pre></details><details><summary><span>2. Net GMV by city since launch, ranked</span><b><span>Bengaluru ₹3,21,23,772</span><span>Mumbai ₹2,91,64,027</span><span>Gurugram ₹1,70,17,373</span><span>Hyderabad ₹1,68,15,853</span></b></summary><pre>SELECT city, sum(gmv - refund) AS net_gmv
+<section class="red hero"><div class="in two">
+<div><h1><span>Night</span> <span>Owl</span></h1>
+<p>Are Zippto's late-night orders making or losing money? My data analysis for the India AI Open, round 2. By Kavin J S.</p>
+<div class="acts"><a class="btn fill" href="#simulator">Try the simulator</a><a class="btn" href="https://zippto-night-owl-kavinjs.streamlit.app">Streamlit dashboard</a><a class="btn" href="https://github.com/Kavin-JS/Zippto-Night-Owl/blob/main/Zippto_report.pdf">Report and CFO memo</a></div></div>
+<div class="slip"><h2>One night order</h2><p style="text-align:center">Midnight to 4 AM</p><hr>
+<dl><div><dt>Average order value</dt><dd>₹475.08</dd></div><div><dt>Margin on goods</dt><dd>22%</dd></div><div><dt>Rider (₹34 by day)</dt><dd>₹58</dd></div><div><dt>Packaging</dt><dd>₹7</dd></div><div><dt>Store, per night</dt><dd>₹2,300</dd></div></dl><hr>
+<dl class="sum"><div><dt>Margin per order</dt><dd>−₹21.52</dd></div></dl>
+<dl><div><dt>A day order makes</dt><dd>₹97.17</dd></div></dl>
+<small>Rates from the dataset's cost sheet. Goods margin applies to order value after discounts, plus any delivery fee. The lines above are not a sum.</small></div>
+</div></section>
+
+<section class="dark"><div class="in"><h2>Every night hour loses money</h2>
+<p>Average margin per order in each hour since night delivery launched, after store cost and before refunds.</p>
+<div class="hours"><svg viewBox="0 0 960 130" preserveAspectRatio="none" role="img" aria-label="Margin per order by hour: midnight to 4 AM lose about ₹21 to ₹22 per order, 6 AM to midnight earn about ₹90 to ₹99"><rect x="3" y="105.0" width="34" height="21.2" fill="#ff5a36"><title>00:00, ₹-21.19 per order</title></rect><rect x="43" y="105.0" width="34" height="21.9" fill="#ff5a36"><title>01:00, ₹-21.90 per order</title></rect><rect x="83" y="105.0" width="34" height="21.6" fill="#ff5a36"><title>02:00, ₹-21.62 per order</title></rect><rect x="123" y="105.0" width="34" height="21.6" fill="#ff5a36"><title>03:00, ₹-21.61 per order</title></rect><rect x="243" y="6.4" width="34" height="98.6" fill="#ffd23f"><title>06:00, ₹98.63 per order</title></rect><rect x="283" y="6.6" width="34" height="98.4" fill="#ffd23f"><title>07:00, ₹98.36 per order</title></rect><rect x="323" y="8.0" width="34" height="97.0" fill="#ffd23f"><title>08:00, ₹97.03 per order</title></rect><rect x="363" y="7.5" width="34" height="97.5" fill="#ffd23f"><title>09:00, ₹97.52 per order</title></rect><rect x="403" y="7.3" width="34" height="97.7" fill="#ffd23f"><title>10:00, ₹97.69 per order</title></rect><rect x="443" y="7.5" width="34" height="97.5" fill="#ffd23f"><title>11:00, ₹97.49 per order</title></rect><rect x="483" y="5.7" width="34" height="99.3" fill="#ffd23f"><title>12:00, ₹99.32 per order</title></rect><rect x="523" y="6.0" width="34" height="99.0" fill="#ffd23f"><title>13:00, ₹98.96 per order</title></rect><rect x="563" y="6.1" width="34" height="98.9" fill="#ffd23f"><title>14:00, ₹98.88 per order</title></rect><rect x="603" y="6.7" width="34" height="98.3" fill="#ffd23f"><title>15:00, ₹98.26 per order</title></rect><rect x="643" y="6.1" width="34" height="98.9" fill="#ffd23f"><title>16:00, ₹98.89 per order</title></rect><rect x="683" y="8.4" width="34" height="96.6" fill="#ffd23f"><title>17:00, ₹96.62 per order</title></rect><rect x="723" y="8.2" width="34" height="96.8" fill="#ffd23f"><title>18:00, ₹96.79 per order</title></rect><rect x="763" y="7.2" width="34" height="97.8" fill="#ffd23f"><title>19:00, ₹97.79 per order</title></rect><rect x="803" y="7.0" width="34" height="98.0" fill="#ffd23f"><title>20:00, ₹98.04 per order</title></rect><rect x="843" y="6.6" width="34" height="98.4" fill="#ffd23f"><title>21:00, ₹98.44 per order</title></rect><rect x="883" y="15.4" width="34" height="89.6" fill="#ffd23f"><title>22:00, ₹89.63 per order</title></rect><rect x="923" y="14.4" width="34" height="90.6" fill="#ffd23f"><title>23:00, ₹90.62 per order</title></rect><path d="M0 105H960" stroke="#fffdf6" stroke-width="1.5"/></svg>
+<div class="ax"><span>00:00</span><span>06:00</span><span>12:00</span><span>18:00</span></div></div>
+<div class="key"><div><b>−₹21.52</b>per night order</div><div><b>₹97.17</b>per day order</div></div>
+<p class="note">There are no orders between 4 and 6 AM.</p></div></section>
+
+<section class="yellow ans"><div class="in two">
+<div><p>Are late-night orders making or losing money?</p><h2>Losing.</h2></div>
+<div><p class="lead">Nights lost ₹6.32 lakh in 8 weeks, ₹21.52 per order. Ending the free-delivery waiver and stopping nights in Hyderabad and Gurugram brings them close to break-even.</p>
+<p>With no orders moved to other stores, that plan comes out ₹0.69 lakh ahead before refunds, and behind once refunds are counted. No store closed during the period the data covers, so my memo asks for a smaller pilot: 2 night stores instead of 4 in each of those two cities for four weeks.</p></div>
+</div></section>
+
+<section class="red" id="simulator"><div class="in"><h2>Run the nights yourself</h2>
+<p style="max-width:60ch;margin-bottom:40px">The dashboard's policy simulator, rebuilt in plain JavaScript over totals computed from the repo data. Night profit over the 8 weeks since launch.</p>
+<noscript><p><b>The simulator needs JavaScript. The till shows today's total.</b></p></noscript>
+<form id="sim" onsubmit="return false">
+<div><fieldset><legend>Who gets free night delivery?</legend><div class="seg"><label><input type="radio" name="w" value="none">Nobody</label><label><input type="radio" name="w" value="half" checked>Half (today)</label><label><input type="radio" name="w" value="all">Everyone</label></div></fieldset>
+<fieldset><legend>Night stores open in each city</legend><div class="sl"><label>Bengaluru <output>4</output><input type="range" min="0" max="4" value="4" data-city="Bengaluru" aria-label="Bengaluru night stores"></label><label>Mumbai <output>4</output><input type="range" min="0" max="4" value="4" data-city="Mumbai" aria-label="Mumbai night stores"></label><label>Gurugram <output>4</output><input type="range" min="0" max="4" value="4" data-city="Gurugram" aria-label="Gurugram night stores"></label><label>Hyderabad <output>4</output><input type="range" min="0" max="4" value="4" data-city="Hyderabad" aria-label="Hyderabad night stores"></label></div></fieldset>
+<fieldset><div class="sl"><label>Orders kept when a store closes <output>0%</output><input type="range" id="kept" min="0" max="100" step="5" value="0"></label><label>Store cost per night (₹) <output>2300</output><input type="range" id="cost" min="1000" max="3000" step="100" value="2300"></label></div>
+<label class="ck"><input type="checkbox" id="ref">Deduct refunds</label></fieldset>
+<div class="acts"><button type="button" class="btn" id="today">Today</button><button type="button" class="btn fill" id="rec">Headline plan</button></div></div>
+<div class="slip till" aria-live="polite"><p>Night profit, 8 weeks</p><b class="big" id="total">−₹6.32 lakh</b><hr>
+<dl><div><dt>Per night order</dt><dd id="per">−₹21.52</dd></div><div><dt>Night orders</dt><dd id="ord">–</dd></div></dl><hr><div id="bars"></div></div>
+</form></div></section>
+
+<section class="paper"><div class="in"><h2>The lift faded, week by week</h2>
+<p style="margin-bottom:30px">Weekly lift in night orders over control, with free night delivery. Thin lines are the intervals.</p>
+<ul class="lift"><li><span>Week 1</span><div><i style="left:16.7%;width:61.0%"></i><em style="left:63.3%;width:28.5%"></em><u style="left:16.7%"></u></div><b>+36.6%</b></li><li><span>Week 2</span><div><i style="left:16.7%;width:45.3%"></i><em style="left:48.2%;width:27.7%"></em><u style="left:16.7%"></u></div><b>+27.2%</b></li><li><span>Week 3</span><div><i style="left:16.7%;width:20.0%"></i><em style="left:23.8%;width:25.8%"></em><u style="left:16.7%"></u></div><b>+12.0%</b></li><li><span>Week 4</span><div><i style="left:16.7%;width:24.0%"></i><em style="left:27.5%;width:26.5%"></em><u style="left:16.7%"></u></div><b>+14.4%</b></li><li><span>Week 5</span><div><i style="left:16.7%;width:17.0%"></i><em style="left:20.5%;width:26.3%"></em><u style="left:16.7%"></u></div><b>+10.2%</b></li><li><span>Week 6</span><div><i style="left:16.7%;width:20.8%"></i><em style="left:24.5%;width:26.0%"></em><u style="left:16.7%"></u></div><b>+12.5%</b></li><li><span>Week 7</span><div><i style="left:16.7%;width:12.5%"></i><em style="left:16.0%;width:26.2%"></em><u style="left:16.7%"></u></div><b>+7.5%</b></li><li><span>Week 8</span><div><i style="left:16.7%;width:-0.0%"></i><em style="left:4.2%;width:24.8%"></em><u style="left:16.7%"></u></div><b>0.0%</b></li></ul>
+<p class="note">The week 7 and 8 intervals include zero. Eight weeks of data cannot show seasonality.</p>
+<div class="res"><p><b>+14.9%</b>night orders per user with free delivery</p><p><b>₹8.77</b>margin lost per user, all orders</p><p><b>23 / 37</b>orders per store-night in Hyderabad and Gurugram: actual against needed at full fee</p></div></div></section>
+
+<section class="yellow"><div class="in"><h2>Method</h2><ol class="steps">
+<li><h3>Clean</h3><p>340,249 raw order rows became 316,981 delivered orders in DuckDB SQL: I removed 3,702 duplicates and fixed city spellings and mixed UTC and IST timestamps.</p></li>
+<li><h3>Check</h3><p>A separate pandas script recomputes the 12 business answers without reusing the SQL.</p></li>
+<li><h3>Experiment</h3><p>Free night delivery against a control group, over every assigned user, including those who never ordered.</p></li>
+<li><h3>Forecast</h3><p>Next 28 days of night orders. Error 3.7% on the last 14 days, against 3.9% for copying last week, so only slightly better.</p></li>
+<li><h3>Ask the data</h3><p>The Streamlit app turns a question into SQL by keyword. No language model, so it cannot invent a number.</p></li>
+</ol></div></section>
+
+<section class="dark"><div class="in"><h2>12 answers</h2><p style="margin-bottom:30px">Open a question to read its SQL.</p><details><summary><span>1. Delivered orders after cleaning, all 16 weeks</span><b><span>316,981</span></b></summary><pre>SELECT count(*) FROM orders</pre></details><details><summary><span>2. Net GMV by city since launch, ranked</span><b><span>Bengaluru ₹3,21,23,772</span><span>Mumbai ₹2,91,64,027</span><span>Gurugram ₹1,70,17,373</span><span>Hyderabad ₹1,68,15,853</span></b></summary><pre>SELECT city, sum(gmv - refund) AS net_gmv
 FROM econ GROUP BY city ORDER BY net_gmv DESC</pre></details><details><summary><span>3. Night share of orders since launch</span><b><span>16.89%</span></b></summary><pre>SELECT 100 * avg((band = &#x27;night&#x27;)::INT) FROM econ</pre></details><details><summary><span>4. Average order value, night and day</span><b><span>Night ₹475.08</span><span>Day ₹575.30</span></b></summary><pre>SELECT band, avg(gmv) FROM econ GROUP BY band</pre></details><details><summary><span>5. On-time %, night and day</span><b><span>Night 80.31%</span><span>Day 66.58%</span></b></summary><pre>SELECT band, 100 * avg((delivered_minutes &lt;= promised_minutes)::INT)
 FROM econ GROUP BY band</pre></details><details><summary><span>6. Contribution margin per order, night and day</span><b><span>Night −₹21.52</span><span>Day ₹97.17</span></b></summary><pre>SELECT band, sum(before_store - store_cost) / sum(orders)
 FROM margin_city GROUP BY band</pre></details><details><summary><span>7. City with the most negative margin per night order</span><b><span>Hyderabad −₹52.14</span></b></summary><pre>SELECT city, (before_store - store_cost) / orders AS cm
@@ -130,25 +158,15 @@ FROM margin_city WHERE band = &#x27;night&#x27; ORDER BY cm LIMIT 1</pre></detai
 FROM (SELECT count(*) AS n FROM econ WHERE band = &#x27;night&#x27; GROUP BY customer_id)</pre></details><details><summary><span>9. Refund rate, % of GMV, night and day</span><b><span>Night 2.72%</span><span>Day 1.81%</span></b></summary><pre>SELECT band, 100 * sum(refund) / sum(gmv) FROM econ GROUP BY band</pre></details><details><summary><span>10. Duplicate order rows removed</span><b><span>3,702</span></b></summary><pre>SELECT (SELECT count(*) FROM norm) - (SELECT count(*) FROM dedup)</pre></details><details><summary><span>11. Raw rows with timestamps in UTC</span><b><span>102,224</span></b></summary><pre>SELECT count(*) FROM raw WHERE created_at LIKE &#x27;%Z&#x27;</pre></details><details><summary><span>12. Night orders per assigned user, free delivery and control</span><b><span>Free 0.747</span><span>Control 0.650</span><span>Lift +14.85%</span></b></summary><pre>SELECT experiment_group, count(e.order_id) / count(DISTINCT a.customer_id) AS per_user
 FROM read_csv(&#x27;experiment_assignment.csv&#x27;) a
 LEFT JOIN econ e ON e.customer_id = a.customer_id AND e.band = &#x27;night&#x27;
-GROUP BY experiment_group ORDER BY experiment_group</pre></details></div></div></section>
-<section class="sec block band"><div class="container cols"><h2 class="giant" data-fit=".9">Run it</h2><pre>git clone https://github.com/Kavin-JS/Zippto-Night-Owl
+GROUP BY experiment_group ORDER BY experiment_group</pre></details></div></section>
+
+<section class="red run"><div class="in"><h2>Run it</h2>
+<pre>git clone https://github.com/Kavin-JS/Zippto-Night-Owl
 cd Zippto-Night-Owl
 pip install -r requirements.txt
-streamlit run app.py</pre><p class="note">My analysis of the Zippto Night Owl dataset, India AI Open, data analyst round 2.</p></div></section>
-<section class="sec block end" id="links"><div class="container">
-<h2 class="giant" data-fit="1">Code</h2>
-<div class="row"><a class="btn" href="https://github.com/Kavin-JS/Zippto-Night-Owl">Repository</a><a class="btn" href="https://kavinjs.me">Portfolio</a><a class="btn" href="#top">Back to top</a></div>
-</div></section>
+streamlit run app.py</pre>
+<div class="acts"><a class="btn fill" href="https://github.com/Kavin-JS/Zippto-Night-Owl">Repository</a><a class="btn" href="https://zippto-night-owl-kavinjs.streamlit.app">Streamlit dashboard</a><a class="btn" href="https://github.com/Kavin-JS/Zippto-Night-Owl/blob/main/Zippto_report.pdf">Report and CFO memo</a></div></div></section>
 </main>
-<script>
-function fit(){document.querySelectorAll('[data-fit]').forEach(e=>{const box=e.closest('.sec,.poster'),room=(box.clientWidth-2*parseFloat(getComputedStyle(box).paddingLeft||0)||box.clientWidth*.88)*e.dataset.fit;
-const w=box.classList.contains('poster')?box.clientWidth*.86:room;e.style.fontSize='100px';e.style.fontSize=Math.min(100*w/e.offsetWidth,innerHeight*(box.classList.contains('poster')?.2:.17))+'px'})}
-const still=matchMedia('(prefers-reduced-motion: reduce)');
-function move(){const p=document.querySelector('.poster'),t=still.matches?0:Math.max(0,Math.min(1,(scrollY-20)/(innerHeight*.7)));p.style.setProperty('--d',t*Math.hypot(p.offsetWidth,p.offsetHeight)+'px')}
-document.fonts.ready.then(fit);addEventListener('resize',fit);addEventListener('scroll',move,{passive:true});fit();move();
-</script>
-<script src="demo/data.js"></script>
-<script src="demo/sim.js"></script>
-<script>run()</script>
-</body>
-</html>
+<footer class="dark"><p>My analysis of the Zippto Night Owl dataset, India AI Open, data analyst round 2.</p><p><a href="https://kavinjs.me">Portfolio</a></p></footer>
+<script src="demo/data.js"></script><script src="demo/sim.js"></script><script>run()</script>
+</body></html>
